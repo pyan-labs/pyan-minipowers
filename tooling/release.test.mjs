@@ -22,7 +22,7 @@ function fixture(t) {
     write(`tooling/${script}`, readFileSync(join(source, 'tooling', script)));
   }
   for (const name of names) {
-    for (const host of ['.claude-plugin', '.codex-plugin']) {
+    for (const host of ['.claude-plugin', '.codex-plugin', '.antigravity-plugin']) {
       write(`packages/${name}/${host}/plugin.json`, JSON.stringify({ name, version: '1.0.0', skills: './skills/' }));
     }
     write(`packages/${name}/skills/example/SKILL.md`, '---\nname: example\ndescription: test\n---\n');
@@ -75,7 +75,7 @@ test('retrying an explicit version after a build failure repairs dist', t => {
   rmSync(join(f.root, 'fail-build'));
   const retry = f.run('version-bump.mjs', 'minipowers', '1.1.0');
   assert.equal(retry.status, 0, retry.stderr);
-  for (const host of ['.claude-plugin', '.codex-plugin']) {
+  for (const host of ['.claude-plugin', '.codex-plugin', '.antigravity-plugin']) {
     assert.equal(f.json(`dist/minipowers/${host}/plugin.json`).version, '1.1.0');
   }
 });
@@ -99,7 +99,7 @@ test('all-plugin bump synchronizes both host manifests and catalog', t => {
   const result = f.run('version-bump.mjs', 'patch');
   assert.equal(result.status, 0, result.stderr);
   for (const name of names) {
-    for (const host of ['.claude-plugin', '.codex-plugin']) {
+    for (const host of ['.claude-plugin', '.codex-plugin', '.antigravity-plugin']) {
       assert.equal(f.json(`packages/${name}/${host}/plugin.json`).version, '1.0.1');
       assert.equal(f.json(`dist/${name}/${host}/plugin.json`).version, '1.0.1');
     }

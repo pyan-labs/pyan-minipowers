@@ -4,7 +4,7 @@ English | [한국어](README-ko.md)
 
 **Settle the blueprint first, then make the AI-written code follow it.**
 
-A marketplace for **minipowers**, a plugin for Claude Code and Codex. The blueprint is a spec file that a human has approved.
+A marketplace for **minipowers**, a plugin for Claude Code, Codex, and Antigravity (`agy`). The blueprint is a spec file that a human has approved.
 
 ## Background
 
@@ -92,7 +92,31 @@ One piece of work is one folder. The argument to all four skills is this folder 
 - **TDD evidence:** for every slice, progress.md gets either a `RED` line (the test that failed before implementation) or a `RED 없음` line ("no RED"). spec-review flags any slice that has neither.
 - **Baseline tests:** before the first slice, the whole test suite runs once and the result goes in the progress.md header. A test that already failed at the base commit is not raised by spec-review as a finding against this change.
 - **Rebuttal:** spec-implement may rebut a review finding it judges wrong, with reasons, instead of fixing it. The re-review checks the code and rules WITHDRAWN or NOT ADDRESSED.
-- **Slice model:** if a slice in the spec carries `- 모델: <sonnet | opus | fable>` (모델 = "model"), parallel implementation launches that slice's subagent with that model.
+- **Slice model:** a slice in the spec may carry `- 모델: <sonnet | opus | fable>` (모델 = "model"). It sets the subagent model for that slice during parallel implementation. See "Model selection" below.
+
+## Model selection
+
+The only place a skill picks a model is spec-implement's orchestrator mode. That mode is used when a tool that launches subagents is available and at least two slices don't depend on each other. Every other step runs on the model of the session that invoked the skill.
+
+| Step | Model used |
+| --- | --- |
+| spec-design | Session model. It only writes the `- 모델:` line into the spec's slices |
+| spec-implement (inline mode, fix mode) | Session model |
+| spec-implement (orchestrator mode) | Controller uses the session model; implementer and checker subagents follow the table below |
+| spec-review | Session model. Never delegated to a subagent |
+| spec-digest | Session model |
+
+The spec's `- 모델:` value maps to each runtime's model as follows.
+
+| `- 모델:` value in the spec | Claude Code (`Agent`) | Antigravity (`invoke_subagent`) | Codex and others | When to write it |
+| --- | --- | --- | --- | --- |
+| `sonnet` | `sonnet` | `hydrogen` | Not specified (default model) | Mechanical changes |
+| No line, or `opus` | `opus` | `neon` | Not specified | Default |
+| `fable` | `fable` | `carbon` | Not specified | Changes whose failure breaks other slices or existing behavior (concurrency, transactions, security, shared parsing strings) |
+
+- **Implementer subagent:** the value from the table above.
+- **Checker subagent:** the default model (`opus` / `neon`). If the implementer model is `sonnet` / `hydrogen`, it uses that instead. The checker never uses a larger model than the implementer.
+- **Fix:** the same model as the original implementer subagent.
 
 ## Working folder flow
 
@@ -115,16 +139,16 @@ rm -rf .minipowers/<stem>/
 
 ## 🚀 Install (once)
 
-Type Claude Code commands in the **chat**, and Codex commands in the **terminal**.
+Type Claude Code commands in the **chat**, and Codex or Antigravity (`agy`) commands in the **terminal**.
 
-| What you want to do | Claude Code | Codex CLI |
-| --- | --- | --- |
-| 1. Register the marketplace | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` |
-| 2. Install the plugin | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` |
-| 3. Verify the install | `/plugin` | `codex plugin list` (list skills in a session with `/skills`) |
-| Update | `/plugin marketplace update pyan-minipowers`, then `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers`, then `codex plugin add minipowers@pyan-minipowers` |
-| Uninstall the plugin | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` |
-| Remove the marketplace | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` |
+| What you want to do | Claude Code | Codex CLI | Antigravity CLI (`agy`) |
+| --- | --- | --- | --- |
+| 1. Register the marketplace | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` | Not needed (direct install) |
+| 2. Install the plugin | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (or local `dist/minipowers` path) |
+| 3. Verify the install | `/plugin` | `codex plugin list` (list skills in a session with `/skills`) | `agy plugin list` |
+| Update | `/plugin marketplace update pyan-minipowers`, then `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers`, then `codex plugin add minipowers@pyan-minipowers` | Re-run `agy plugin install` |
+| Uninstall the plugin | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
+| Remove the marketplace | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` | N/A |
 
 - When Claude Code asks for the install location (scope), choose **user**. If you install at project scope, the commands are visible only in that project.
 - Installing registers the skills automatically. You don't need to write config files by hand or prepare anything per project.
@@ -135,7 +159,7 @@ Type Claude Code commands in the **chat**, and Codex commands in the **terminal*
 
 - The three scripts of spec-implement (`workspace`, `slice-brief`, `review-package`) are bash. On Windows, Git Bash is required.
 - All four skills resolve shared conventions (`../_shared/conventions.md`) and templates or scripts (`./<file>`) from the directory of the loaded SKILL.md. Replace `<SKILL_DIR>` in commands with the actual absolute path accessible to the shell and quote it. Neither Claude Code nor Codex requires host variable substitution.
-- spec-implement's parallel execution is used only when a tool that launches subagents (Claude Code's Agent) is available. Otherwise a single agent implements in order.
+- spec-implement's parallel execution is used only when a tool that launches subagents (Claude Code's `Agent`, Antigravity's `invoke_subagent`, Codex's subagent tool, etc.) is available. Otherwise a single agent implements in order.
 
 ---
 

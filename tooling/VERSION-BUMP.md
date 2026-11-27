@@ -29,6 +29,7 @@ pnpm run version:bump minipowers 1.1.0   # minipowers 명시적 버전
 | `.claude-plugin/marketplace.json` | 해당 플러그인 entry의 `version` |
 | `packages/<plugin>/.claude-plugin/plugin.json` | `version` |
 | `packages/<plugin>/.codex-plugin/plugin.json` | `version` (Codex 매니페스트가 있는 경우) |
+| `packages/<plugin>/.antigravity-plugin/plugin.json` | `version` (Antigravity 매니페스트가 있는 경우) |
 
 ## 동작 순서
 

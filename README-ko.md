@@ -4,7 +4,7 @@
 
 **설계도를 먼저 정하고, AI가 짠 코드는 그 설계도를 따르게 한다.**
 
-Claude Code와 Codex에서 쓰는 플러그인 **minipowers**의 마켓플레이스입니다. 설계도는 사람이 승인한 spec 파일입니다.
+Claude Code, Codex, Antigravity(`agy`)에서 쓰는 플러그인 **minipowers**의 마켓플레이스입니다. 설계도는 사람이 승인한 spec 파일입니다.
 
 ## 개발 배경
 
@@ -92,7 +92,31 @@ docs/minipowers/
 - **TDD 증거:** progress.md에 슬라이스마다 `RED` 줄(구현 전 실패한 테스트) 또는 `RED 없음` 줄이 남습니다. spec-review는 이 줄이 없는 슬라이스를 지적합니다.
 - **기준 테스트:** 첫 슬라이스 전에 전체 테스트를 한 번 돌려 progress.md 머리말에 적습니다. 기준 커밋에서 이미 실패하던 테스트는 spec-review가 이번 변경의 지적으로 올리지 않습니다.
 - **반박:** spec-implement는 틀렸다고 판단한 리뷰 지적을 고치지 않고 근거와 함께 반박할 수 있습니다. 재리뷰가 코드로 확인해 WITHDRAWN 또는 NOT ADDRESSED로 판정합니다.
-- **슬라이스 모델:** spec의 슬라이스에 `- 모델: <sonnet | opus | fable>`을 적으면 병렬 구현 때 그 모델로 subagent를 띄웁니다.
+- **슬라이스 모델:** spec의 슬라이스에 `- 모델: <sonnet | opus | fable>`을 적으면 병렬 구현 때 그 슬라이스의 subagent 모델이 정해집니다. 아래 "모델 선택"을 봅니다.
+
+## 모델 선택
+
+skill이 모델을 고르는 곳은 spec-implement의 orchestrator 방식 하나뿐입니다. 이 방식은 subagent를 띄우는 도구가 있고 서로 의존하지 않는 슬라이스가 둘 이상일 때 씁니다. 나머지 단계는 skill을 부른 세션의 모델로 돕니다.
+
+| 단계 | 쓰는 모델 |
+| --- | --- |
+| spec-design | 세션 모델. spec의 슬라이스에 `- 모델:` 줄을 적기만 합니다 |
+| spec-implement (inline 방식, 수정 모드) | 세션 모델 |
+| spec-implement (orchestrator 방식) | 컨트롤러는 세션 모델, 구현·검사 subagent는 아래 표 |
+| spec-review | 세션 모델. subagent에 맡기지 않습니다 |
+| spec-digest | 세션 모델 |
+
+spec의 `- 모델:` 값은 런타임마다 다음 모델로 바뀝니다.
+
+| spec의 `- 모델:` 값 | Claude Code (`Agent`) | Antigravity (`invoke_subagent`) | Codex 등 | 언제 적나 |
+| --- | --- | --- | --- | --- |
+| `sonnet` | `sonnet` | `hydrogen` | 지정하지 않음 (기본 모델) | 기계적인 변경 |
+| 줄 없음 또는 `opus` | `opus` | `neon` | 지정하지 않음 | 기본 |
+| `fable` | `fable` | `carbon` | 지정하지 않음 | 잘못되면 다른 슬라이스나 기존 동작까지 깨지는 변경(동시성, 트랜잭션, 보안, 공유 파싱 문자열) |
+
+- **구현 subagent:** 위 표의 값입니다.
+- **검사 subagent:** 기본 모델(`opus` / `neon`)입니다. 구현 모델이 `sonnet` / `hydrogen`이면 그 모델을 씁니다. 검사는 구현 모델보다 큰 모델을 쓰지 않습니다.
+- **수정:** 처음 구현한 subagent와 같은 모델입니다.
 
 ## 작업 폴더 흐름
 
@@ -115,16 +139,16 @@ rm -rf .minipowers/<stem>/
 
 ## 🚀 설치 (최초 1회)
 
-Claude Code 명령은 **대화창**에, Codex 명령은 **터미널**에 입력합니다.
+Claude Code 명령은 **대화창**에, Codex와 Antigravity(`agy`) 명령은 **터미널**에 입력합니다.
 
-| 하고 싶은 일 | Claude Code | Codex CLI |
-| --- | --- | --- |
-| 1. 마켓플레이스 등록 | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` |
-| 2. 플러그인 설치 | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` |
-| 3. 설치 확인 | `/plugin` | `codex plugin list` (skill 목록은 세션에서 `/skills`) |
-| 업데이트 | `/plugin marketplace update pyan-minipowers` 후 `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers` 후 `codex plugin add minipowers@pyan-minipowers` |
-| 플러그인 제거 | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` |
-| 마켓플레이스 해제 | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` |
+| 하고 싶은 일 | Claude Code | Codex CLI | Antigravity CLI (`agy`) |
+| --- | --- | --- | --- |
+| 1. 마켓플레이스 등록 | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` | 별도 등록 없이 바로 설치 가능 |
+| 2. 플러그인 설치 | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (또는 로컬 `dist/minipowers` 경로) |
+| 3. 설치 확인 | `/plugin` | `codex plugin list` (skill 목록은 세션에서 `/skills`) | `agy plugin list` |
+| 업데이트 | `/plugin marketplace update pyan-minipowers` 후 `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers` 후 `codex plugin add minipowers@pyan-minipowers` | `agy plugin install` 다시 실행 |
+| 플러그인 제거 | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
+| 마켓플레이스 해제 | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` | 해당 없음 |
 
 - Claude Code에서 설치 위치(scope)를 물으면 **user**를 고릅니다. project로 설치하면 그 프로젝트에서만 명령이 보입니다.
 - 설치하면 skill이 자동 등록됩니다. 설정 파일을 손으로 만들 필요도, 프로젝트마다 준비할 것도 없습니다.
@@ -135,7 +159,7 @@ Claude Code 명령은 **대화창**에, Codex 명령은 **터미널**에 입력�
 
 - spec-implement의 스크립트 세 개(`workspace`, `slice-brief`, `review-package`)는 bash입니다. Windows에서는 Git Bash가 필요합니다.
 - 네 skill 모두 로드한 SKILL.md가 있는 폴더를 기준으로 공용 규약(`../_shared/conventions.md`)과 템플릿·스크립트(`./<파일>`)를 찾습니다. 명령의 `<SKILL_DIR>`는 셸에서 접근 가능한 실제 절대경로로 바꾸고 인용합니다. Claude Code와 Codex 모두 호스트의 변수 치환에 의존하지 않습니다.
-- spec-implement의 병렬 실행은 subagent를 띄우는 도구(Claude Code의 Agent)가 있을 때만 씁니다. 없으면 에이전트 하나가 순서대로 구현합니다.
+- spec-implement의 병렬 실행은 subagent를 띄우는 도구(Claude Code의 `Agent`, Antigravity의 `invoke_subagent`, Codex의 subagent 도구 등)가 있을 때만 씁니다. 없으면 에이전트 하나가 순서대로 구현합니다.
 
 ---
 

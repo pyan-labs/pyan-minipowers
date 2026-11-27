@@ -85,8 +85,8 @@ slice-brief는 `<SPEC>`에서 `### 슬라이스 N:` 블록을 뽑는다. 출력 
 | 상태 | 컨트롤러가 할 일 |
 |---|---|
 | `DONE` | `git -C <슬라이스 worktree> log BASE..HEAD`와 `git diff --stat`으로 커밋을 직접 확인하고 4로 간다 |
-| `DONE_WITH_CONCERNS` | 걱정 내용을 읽는다. 완료 판정이나 Files 범위에 관한 것이면 SendMessage로 같은 subagent에게 고치게 한다. 그 밖의 관찰은 `발견: <내용> — <file:line>`으로 적고 4로 간다 |
-| `NEEDS_CONTEXT` | 빠진 정보를 채워 SendMessage로 이어 가게 한다 |
+| `DONE_WITH_CONCERNS` | 걱정 내용을 읽는다. 완료 판정이나 Files 범위에 관한 것이면 메시지 전달 도구(`SendMessage` 또는 `send_message`)로 같은 subagent에게 고치게 한다. 그 밖의 관찰은 `발견: <내용> — <file:line>`으로 적고 4로 간다 |
+| `NEEDS_CONTEXT` | 빠진 정보를 채워 메시지 전달 도구(`SendMessage` 또는 `send_message`)로 이어 가게 한다 |
 | `BLOCKED` | 원인에 맞는 것을 바꾼다. 정보가 부족하면 채운다. spec이 모호하면 판정해 `Ruling:`을 남긴다. 조건을 바꾼 뒤에 다시 띄운다 |
 
 `DONE`과 `DONE_WITH_CONCERNS`면 report의 TDD 증거를 progress.md에 같은 형식으로 옮겨 적는다.
@@ -113,7 +113,7 @@ BASE는 1에서 기록한 커밋을 쓴다. `HEAD~1`을 쓰지 않는 이유는 
 
 ### 6. 수정 (한 번)
 
-1. 같은 구현 subagent를 SendMessage로 깨워 FAIL 항목 목록을 그대로 넘긴다. 깨울 수 없으면 brief 경로, report 경로, FAIL 항목을 넣어 같은 모델로 새 구현 subagent를 띄운다.
+1. 같은 구현 subagent를 메시지 전달 도구(`SendMessage` 또는 `send_message`)로 깨워 FAIL 항목 목록을 그대로 넘긴다. 깨울 수 없으면 brief 경로, report 경로, FAIL 항목을 넣어 같은 모델로 새 구현 subagent를 띄운다.
 2. 구현 subagent는 항목마다 고치고 관련 테스트를 다시 돌리고 커밋한다. 틀렸다고 판단한 항목은 고치지 않고 report 끝의 수정 보고에 `반박: <항목> — <근거 file:line>` 줄을 쓴다.
 3. BASE부터 지금 HEAD까지로 diff 패키지를 다시 만들고(4), 검사 subagent를 새로 띄운다(5). 반박 줄이 있으면 검사 subagent 프롬프트의 입력 절 끝에 "report의 반박 줄은 근거 file:line을 열어 확인한다. 근거가 맞으면 그 항목은 PASS다"를 한 줄 더한다.
 
@@ -134,12 +134,12 @@ SKILL.md "실행 방식"의 두 규칙으로 의존 관계를 만든다. 서로 
 
 ### 묶음에 슬라이스가 하나일 때
 
-`<SPEC_WT>`에서 바로 작업한다. "슬라이스 하나를 처리하는 순서"를 그대로 따른다. 슬라이스가 complete가 되면 컨트롤러가 progress.md만 스테이징해 커밋한다.
+`<SPEC_WT>`에서 바로 작업한다. "슬라이스 하나를 처리하는 순서"를 그대로 따른다. 슬라이스가 complete가 되면 다음 묶음이 있을 때만 컨트롤러가 progress.md만 스테이징해 커밋한다(마지막 묶음이면 SKILL.md "마무리 (구현 모드)" 3의 완료 커밋에 합친다).
 
 ### 묶음에 슬라이스가 둘 이상일 때
 
 1. `<SPEC_WT>`의 HEAD를 기록한다. 이 커밋이 묶음의 시작점이다. `묶음 W: 슬라이스 a, b 동시 시작 (base <sha>)`를 적는다.
-2. 슬라이스마다 시작점에서 갈라진 worktree와 브랜치를 만든다. `.worktrees/`는 `<ROOT>` 아래에 두고, 처음 만들 때는 conventions.md의 gitignore 처리를 따른다. 같은 이름의 worktree나 브랜치가 이미 있으면(중단된 묶음을 다시 시작하거나 충돌한 슬라이스를 다시 구현할 때) 이름 끝에 `-r2`, `-r3`처럼 처음 비는 번호를 붙인다. 남은 이전 worktree와 브랜치는 병합되지 않은 작업이라 지우지 않고, 마무리 보고의 수동 확인 항목에 경로를 적는다. 접미사를 붙였으면 아래 5와 7의 명령에서도 `<브랜치>-slice-N`과 `.worktrees/<stem>-slice-N` 자리에 실제로 만든 이름을 쓴다.
+2. 슬라이스마다 시작점에서 갈라진 worktree와 브랜치를 만든다. 런타임이 subagent용 격리 작업 공간을 따로 제공하더라도 병합과 검사는 컨트롤러가 직접 하므로 아래 git worktree 절차를 쓴다. `.worktrees/`는 `<ROOT>` 아래에 두고, 처음 만들 때는 conventions.md의 gitignore 처리를 따른다. 같은 이름의 worktree나 브랜치가 이미 있으면(중단된 묶음을 다시 시작하거나 충돌한 슬라이스를 다시 구현할 때) 이름 끝에 `-r2`, `-r3`처럼 처음 비는 번호를 붙인다. 남은 이전 worktree와 브랜치는 병합되지 않은 작업이라 지우지 않고, 마무리 보고의 수동 확인 항목에 경로를 적는다. 접미사를 붙였으면 아래 5와 7의 명령에서도 `<브랜치>-slice-N`과 `.worktrees/<stem>-slice-N` 자리에 실제로 만든 이름을 쓴다.
    ```bash
    cd <ROOT> && git worktree add .worktrees/<stem>-slice-N -b <브랜치>-slice-N <시작점>
    ```
@@ -151,13 +151,13 @@ SKILL.md "실행 방식"의 두 규칙으로 의존 관계를 만든다. 서로 
    git -C <SPEC_WT> merge --no-ff <브랜치>-slice-N
    ```
    충돌이 나면 `git merge --abort`로 되돌리고, 그 슬라이스를 다음 묶음으로 옮겨 병합된 HEAD에서 새로 구현하게 하고 `Ruling:`을 남긴다.
-6. 병합할 때마다 `<SPEC_WT>`에서 전체 테스트를 돌린다. 실패하면 그 슬라이스의 구현 subagent를 SendMessage로 깨워 `<SPEC_WT>`에서 고치게 한다.
+6. 묶음의 슬라이스를 모두 병합한 뒤 `<SPEC_WT>`에서 전체 테스트를 한 번 돌린다. 기준 테스트에 없던 실패가 나오면 원인 슬라이스를 가린다. 묶음의 병합 커밋을 병합한 순서대로 하나씩 `git -C <SPEC_WT> checkout --detach <병합 커밋>`으로 꺼내 실패한 테스트만 다시 돌리고, 처음 실패하는 병합 커밋의 슬라이스를 원인으로 본다. 확인이 끝나면 `<SPEC_WT>`를 원래 브랜치로 되돌린다. 원인 슬라이스의 구현 subagent를 메시지 전달 도구(`SendMessage` 또는 `send_message`)로 깨워 `<SPEC_WT>`에서 고치게 한다. 깨울 수 없으면 같은 모델로 새 구현 subagent를 띄운다. 원인과 수정 커밋을 `Ruling:`으로 남긴다.
 7. 병합이 끝난 슬라이스의 worktree와 브랜치를 지운다.
    ```bash
    cd <ROOT> && git worktree remove .worktrees/<stem>-slice-N && git -C <SPEC_WT> branch -d <브랜치>-slice-N
    ```
    브랜치 삭제는 `<SPEC_WT>`에서 한다. `git branch -d`는 명령을 실행한 체크아웃의 HEAD로 병합 여부를 본다. `<SPEC_WT>`가 `<ROOT>`와 다르면 `<ROOT>`에서 지울 때 "not fully merged"로 실패한다.
-8. 묶음의 슬라이스가 전부 병합되면 `묶음 W: 병합 완료 (head <sha>)`를 적고 progress.md만 스테이징해 커밋한다. 다음 묶음의 시작점은 이 커밋이다.
+8. 묶음의 슬라이스가 전부 병합되면 `묶음 W: 병합 완료 (head <sha>)`를 적는다. 다음 묶음이 있으면 progress.md만 스테이징해 커밋하고 그 커밋을 다음 묶음의 시작점으로 삼는다. 마지막 묶음이면 SKILL.md "마무리 (구현 모드)" 3의 완료 커밋에 합친다.
 
 ## 멈추지 않고 판정한다
 
@@ -171,17 +171,25 @@ Ruling: <결정> — <근거> — <틀렸다면 잘못되는 것>
 
 ## 모델 선택
 
-subagent를 띄울 때마다 모델을 지정한다. 값은 `sonnet`, `opus`, `fable` 중 하나다.
+subagent를 띄울 때마다 모델을 지정한다. 먼저 spec 값을 정하고, 그 값을 현재 런타임의 모델로 바꿔 쓴다.
 
-- 구현 subagent: spec의 슬라이스에 `- 모델:` 줄이 있으면 그 값이다. 값을 감싼 백틱은 떼고 읽는다. 줄이 없거나 값이 셋 중 하나가 아니면 컨트롤러가 슬라이스의 작업 성격으로 정한다. 기본은 `sonnet`이다. brief를 읽고 틀리기 쉬운 로직이면 올린다. 동시성, 트랜잭션, 보안, 여러 곳이 공유하는 파싱 문자열, 여러 파일에 걸친 구조 변경이 여기 해당한다. `opus`는 그중 범위가 슬라이스 안에 닫히는 것, `fable`은 잘못되면 다른 슬라이스나 기존 동작까지 깨지는 것이다. `sonnet`이 아닌 모델을 골랐으면 `Ruling: 슬라이스 N 모델 <값> — <성격 한 줄> — <sonnet이면 잘못되는 것>`으로 남긴다. 파일 수로 정하지 않는다.
-- 검사 subagent: `sonnet`. 검사는 brief와 diff, report의 대조이므로 구현 모델보다 큰 모델을 쓰지 않는다.
+spec 값은 슬라이스의 `- 모델:` 줄에서 읽는다. 값을 감싼 백틱은 떼고 읽는다. 줄이 없거나 값이 `sonnet`, `opus`, `fable` 중 하나가 아니면 `opus`다.
+
+| spec 값 | Claude Code (`Agent`) | Antigravity (`invoke_subagent`) | Codex와 그 밖의 런타임 |
+|---|---|---|---|
+| `sonnet` | `sonnet` | `hydrogen` | 모델을 지정하지 않는다 (런타임 기본 모델) |
+| `opus` | `opus` | `neon` | 모델을 지정하지 않는다 |
+| `fable` | `fable` | `carbon` | 모델을 지정하지 않는다 |
+
+- 구현 subagent: 슬라이스의 spec 값을 위 표로 바꾼 모델.
+- 검사 subagent: spec 값 `opus`의 모델. 구현의 spec 값이 `sonnet`이면 `sonnet`의 모델이다. 검사는 brief와 diff, report의 대조이므로 구현 모델보다 큰 모델을 쓰지 않는다.
 - 수정: 처음 띄운 구현 subagent와 같은 모델.
 
 ## 기다리는 법
 
 subagent를 띄운 뒤에는 progress.md 기록이나 다음 diff 패키지 준비처럼 할 일을 하고, 할 일이 없으면 완료 알림을 기다린다. 상태는 알림으로 받는다.
 
-구현 subagent가 테스트를 돌리다 응답 없이 멈춰 있으면, 컨트롤러가 그 worktree에서 테스트 상태를 직접 확인하고 SendMessage로 이어 가게 한다. 작업물은 그대로 남아 있다.
+구현 subagent가 테스트를 돌리다 응답 없이 멈춰 있으면, 컨트롤러가 그 worktree에서 테스트 상태를 직접 확인하고 메시지 전달 도구(`SendMessage` 또는 `send_message`)로 이어 가게 한다. 작업물은 그대로 남아 있다.
 
 ## 마무리
 

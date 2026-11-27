@@ -17,6 +17,7 @@ const PLUGINS = [
     files: [
       '.claude-plugin/plugin.json',
       '.codex-plugin/plugin.json',
+      '.antigravity-plugin/plugin.json',
     ],
     // glob 패턴 대신 디렉토리 + 파일명으로 수집
     skillDirs: ['skills'],

@@ -23,6 +23,7 @@ const PLUGINS = {
   "minipowers": {
     plugin: "packages/minipowers/.claude-plugin/plugin.json",
     codexPlugin: "packages/minipowers/.codex-plugin/plugin.json",
+    antigravityPlugin: "packages/minipowers/.antigravity-plugin/plugin.json",
   },
 };
 
@@ -92,6 +93,15 @@ function updatePlugin(pluginName, config, bumpArg) {
     codexJson.version = newVersion;
     writeJson(codexJsonPath, codexJson);
     console.log(`  ✔ ${config.codexPlugin}`);
+  }
+
+  // 3-2. Update .antigravity-plugin/plugin.json (Antigravity 배포용 매니페스트 — 버전 동기화)
+  if (config.antigravityPlugin) {
+    const agyJsonPath = resolve(root, config.antigravityPlugin);
+    const agyJson = readJson(agyJsonPath);
+    agyJson.version = newVersion;
+    writeJson(agyJsonPath, agyJson);
+    console.log(`  ✔ ${config.antigravityPlugin}`);
   }
 }
 

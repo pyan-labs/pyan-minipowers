@@ -45,6 +45,6 @@ docs/minipowers/
 
 ## 배포 규칙
 
-- **Claude와 Codex 양쪽에서 동작해야 한다.** skill은 공용이고 매니페스트만 따로다(`.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/`). 새 skill이나 플러그인을 추가하면 양쪽 등록을 함께 맞춘다.
+- **Claude, Codex, Antigravity 세 환경에서 동작해야 한다.** skill은 공용이고 매니페스트만 따로다(`.claude-plugin/`, `.codex-plugin/`, `.antigravity-plugin/`, `.agents/plugins/`). 새 skill이나 플러그인을 추가하면 매니페스트 등록을 함께 맞춘다.
 - **`dist/`는 배포물이다.** 손으로 고치지 말고 `pnpm run dist`로 다시 만들어 소스 변경과 함께 커밋한다.
 - 변경을 배포할 때는 `pnpm run version:bump <plugin> <level>`로 해당 플러그인 버전을 올린다.
