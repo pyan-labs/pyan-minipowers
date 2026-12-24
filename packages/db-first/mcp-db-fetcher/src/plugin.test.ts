@@ -38,6 +38,10 @@ for (const host of ["claude", "codex", "antigravity"] as const) {
       await client.connect(transport);
       const names = (await client.listTools()).tools.map((tool) => tool.name);
       assert.equal(names.length, 9);
+      const instructions = client.getInstructions() ?? "";
+      for (const word of ["list_connections", "several databases", "db.schema.table"]) {
+        assert.ok(instructions.includes(word), `instructions should mention ${word}`);
+      }
       for (const index of [0, 1, 0]) {
         const args = host === "claude" && index === 0 ? {} : { project_dir: projects[index] };
         const result = await client.callTool({ name: "list_connections", arguments: args });

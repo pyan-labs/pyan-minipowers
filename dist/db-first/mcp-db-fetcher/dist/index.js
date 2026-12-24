@@ -99377,10 +99377,8 @@ function registerTools(server2) {
 }
 
 // src/index.ts
-var server = new McpServer({
-  name: "db-fetcher",
-  version: "1.0.0"
-});
+var instructions = "Reads MS SQL schemas and data, and runs SQL, using the project's .db-fetcher.json. Call list_connections first and pass project_dir (the current project's absolute path) on every call. One environment can list several databases on the same server: pass database on every call to choose one. If omitted, the first one is used, except that execute_sql requires it when there are several. To read several databases in one query, use run_select_query with three-part names (db.schema.table). If it is unclear which database the user means, ask.";
+var server = new McpServer({ name: "db-fetcher", version: "1.0.0" }, { instructions });
 registerTools(server);
 async function main() {
   const transport = new StdioServerTransport();

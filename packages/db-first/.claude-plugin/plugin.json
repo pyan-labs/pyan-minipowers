@@ -1,7 +1,7 @@
 {
   "name": "db-first",
   "description": "프로젝트별 .db-fetcher.json으로 MS SQL의 스키마와 데이터를 조회하고 SQL을 실행하는 MCP 서버(db-fetcher)",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": {
     "name": "pyan-labs"
   }
