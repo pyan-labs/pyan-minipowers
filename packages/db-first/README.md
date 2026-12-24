@@ -53,7 +53,7 @@ agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/d
     "dev": {
       "server": "localhost",
       "port": 1433,
-      "database": "<YOUR_DATABASE>",
+      "database": ["<YOUR_DATABASE>", "<ANOTHER_DATABASE>"],
       "authentication": "sql",
       "user": "sa",
       "password": "<YOUR_PASSWORD>",

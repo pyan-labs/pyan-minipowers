@@ -4,7 +4,14 @@
 
 **설계도를 먼저 정하고, AI가 짠 코드는 그 설계도를 따르게 한다.**
 
-Claude Code, Codex, Antigravity(`agy`)에서 쓰는 플러그인 **minipowers**의 마켓플레이스입니다. 설계도는 사람이 승인한 spec 파일입니다.
+Claude Code, Codex, Antigravity(`agy`)에서 쓰는 플러그인 마켓플레이스입니다. 두 플러그인은 서로 독립적이라 필요한 것만 설치하면 됩니다.
+
+| 플러그인 | 하는 일 | 구성 |
+| --- | --- | --- |
+| **minipowers** | 코드 변경 한 건을 설계 → 구현 → 리뷰 → 기록으로 진행합니다. 위의 설계도는 사람이 승인한 spec 파일입니다 | skill 4개 |
+| **[db-first](#db-first)** | MS SQL의 스키마와 데이터를 조회하고 SQL을 실행합니다 | MCP 서버 `db-fetcher` |
+
+[설치 방법](#-설치-최초-1회)은 아래에 있습니다. "개발 배경"부터 "작업 폴더 흐름"까지는 minipowers 설명입니다.
 
 ## 개발 배경
 
@@ -21,7 +28,7 @@ superpowers를 잘 써 왔습니다. 그런데 최근 LLM이 크게 좋아지면
 
 ## 핵심
 
-코드 변경 한 건을 **설계 → 구현 → 리뷰 → 기록** 네 단계로 진행합니다. 단계마다 skill 하나가 맡고, 결과를 파일로 남깁니다. MCP 서버 없이 skill만 포함합니다.
+코드 변경 한 건을 **설계 → 구현 → 리뷰 → 기록** 네 단계로 진행합니다. 단계마다 skill 하나가 맡고, 결과를 파일로 남깁니다. minipowers는 MCP 서버 없이 skill만 포함합니다.
 
 ```mermaid
 flowchart TB
@@ -137,33 +144,56 @@ rm -rf .minipowers/<stem>/
 
 ---
 
+## db-first
+
+AI가 스키마를 추측하지 않고 실제 MS SQL DB를 보고 작업하게 하는 MCP 서버(`db-fetcher`)입니다. skill은 없습니다. 설치한 뒤 "Orders 테이블 스키마 보여줘"처럼 요청하면 에이전트가 도구를 부릅니다.
+
+| 하는 일 | 도구 |
+| --- | --- |
+| 연결 설정 확인 | `list_connections` |
+| 스키마 조회 | `get_all_tables`, `get_table_schema`, `get_relationships`, `get_indexes`, `get_stored_procedures` |
+| 데이터 조회 | `get_sample_data`, `run_select_query` |
+| SQL 실행 (쓰기 포함) | `execute_sql` |
+
+- **프로젝트마다 설정 파일이 필요합니다.** 프로젝트 루트에 `.db-fetcher.json`을 만듭니다. [예시 파일](packages/db-first/.db-fetcher.example.json)을 복사해 고치면 됩니다. DB 비밀번호가 들어가므로 반드시 `.gitignore`에 추가합니다.
+- **기본은 조회 전용입니다.** `"readonly": false`로 적은 환경에서만 `execute_sql`을 쓸 수 있습니다. 조회 전용 환경은 쓰기 권한이 없는 DB 계정만 연결을 허용합니다.
+- **한 서버의 DB 여러 개를 쓸 수 있습니다.** `database`에 이름을 배열로 적습니다.
+
+연결 설정, 환경별 권한, 설정 파일 탐색 순서는 [db-first README](packages/db-first/README.md)에 있습니다.
+
+---
+
 ## 🚀 설치 (최초 1회)
 
-Claude Code 명령은 **대화창**에, Codex와 Antigravity(`agy`) 명령은 **터미널**에 입력합니다.
+Claude Code 명령은 **대화창**에, Codex와 Antigravity(`agy`) 명령은 **터미널**에 입력합니다. 마켓플레이스는 한 번만 등록하면 두 플러그인에 모두 쓰입니다.
 
 | 하고 싶은 일 | Claude Code | Codex CLI | Antigravity CLI (`agy`) |
 | --- | --- | --- | --- |
 | 1. 마켓플레이스 등록 | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` | 별도 등록 없이 바로 설치 가능 |
-| 2. 플러그인 설치 | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (또는 로컬 `dist/minipowers` 경로) |
+| 2-1. minipowers 설치 | `/plugin install minipowers@pyan-minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (또는 로컬 `dist/minipowers` 경로) |
+| 2-2. db-first 설치 | `/plugin install db-first@pyan-minipowers` | `codex plugin add db-first@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/db-first` (또는 로컬 `dist/db-first` 경로) |
 | 3. 설치 확인 | `/plugin` | `codex plugin list` (skill 목록은 세션에서 `/skills`) | `agy plugin list` |
 | 업데이트 | `/plugin marketplace update pyan-minipowers` 후 `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers` 후 `codex plugin add minipowers@pyan-minipowers` | `agy plugin install` 다시 실행 |
-| 플러그인 제거 | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
+| 플러그인 제거 | `/plugin uninstall minipowers@pyan-minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
 | 마켓플레이스 해제 | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` | 해당 없음 |
 
-- Claude Code에서 설치 위치(scope)를 물으면 **user**를 고릅니다. project로 설치하면 그 프로젝트에서만 명령이 보입니다.
-- 설치하면 skill이 자동 등록됩니다. 설정 파일을 손으로 만들 필요도, 프로젝트마다 준비할 것도 없습니다.
+- 업데이트와 제거 명령은 minipowers 기준입니다. db-first는 플러그인 이름 `minipowers`를 `db-first`로 바꿉니다. 마켓플레이스 이름 `pyan-minipowers`는 그대로 둡니다.
+- Claude Code에서 설치 위치(scope)를 물으면 **user**를 고릅니다. project로 설치하면 그 프로젝트에서만 쓸 수 있습니다.
+- 설치하면 skill과 MCP 서버가 자동 등록됩니다. minipowers는 따로 준비할 것이 없고, db-first는 프로젝트마다 `.db-fetcher.json`이 필요합니다.
 - minipowers를 쓸 때는 **superpowers를 설치하지 않습니다.** superpowers가 세션마다 자기 skill을 쓰라는 지시를 주입해 minipowers 흐름과 충돌합니다.
 - 변경 내역은 [CHANGELOG](CHANGELOG.md)에 있습니다. 업데이트 후에는 새 세션에서 쓰거나, Claude Code에서 `/reload-plugins`로 다시 불러옵니다.
 
-### 함께 배포하는 플러그인: db-first
-
-MS SQL의 스키마와 데이터를 조회하고 SQL을 실행하는 MCP 서버(`db-fetcher`)입니다. minipowers와 독립적이라 필요할 때만 설치합니다. 위 표의 명령에서 `minipowers` 플러그인 이름을 `db-first`로 바꾸면 됩니다. 프로젝트마다 `.db-fetcher.json`이 필요합니다. [db-first README](packages/db-first/README.md)를 봅니다.
-
 ### 요구사항
+
+**minipowers**
 
 - spec-implement의 스크립트 세 개(`workspace`, `slice-brief`, `review-package`)는 bash입니다. Windows에서는 Git Bash가 필요합니다.
 - 네 skill 모두 로드한 SKILL.md가 있는 폴더를 기준으로 공용 규약(`../_shared/conventions.md`)과 템플릿·스크립트(`./<파일>`)를 찾습니다. 명령의 `<SKILL_DIR>`는 셸에서 접근 가능한 실제 절대경로로 바꾸고 인용합니다. Claude Code와 Codex 모두 호스트의 변수 치환에 의존하지 않습니다.
 - spec-implement의 병렬 실행은 subagent를 띄우는 도구(Claude Code의 `Agent`, Antigravity의 `invoke_subagent`, Codex의 subagent 도구 등)가 있을 때만 씁니다. 없으면 에이전트 하나가 순서대로 구현합니다.
+
+**db-first**
+
+- Node.js 22 이상이 필요합니다. SQL Server는 2017 이상을 권장합니다.
 
 ---
 

@@ -4,7 +4,14 @@ English | [한국어](README-ko.md)
 
 **Settle the blueprint first, then make the AI-written code follow it.**
 
-A marketplace for **minipowers**, a plugin for Claude Code, Codex, and Antigravity (`agy`). The blueprint is a spec file that a human has approved.
+A plugin marketplace for Claude Code, Codex, and Antigravity (`agy`). The two plugins are independent, so install only what you need.
+
+| Plugin | What it does | Contents |
+| --- | --- | --- |
+| **minipowers** | Takes a single code change through design → implement → review → record. The blueprint above is a spec file that a human has approved | 4 skills |
+| **[db-first](#db-first)** | Reads MS SQL schemas and data, and runs SQL | MCP server `db-fetcher` |
+
+See [Install](#-install-once) below. The sections from "Background" to "Working folder flow" describe minipowers.
 
 ## Background
 
@@ -21,7 +28,7 @@ superpowers served well. But as LLMs have improved a great deal recently, I came
 
 ## The core
 
-A single code change moves through four stages: **design → implement → review → record**. One skill owns each stage and leaves its result in a file. It ships skills only, with no MCP server.
+A single code change moves through four stages: **design → implement → review → record**. One skill owns each stage and leaves its result in a file. minipowers ships skills only, with no MCP server.
 
 ```mermaid
 flowchart TB
@@ -137,33 +144,56 @@ rm -rf .minipowers/<stem>/
 
 ---
 
+## db-first
+
+An MCP server (`db-fetcher`) that lets the AI work from your actual MS SQL database instead of guessing the schema. It has no skills. Once it is installed, ask for something like "show me the schema of the Orders table" and the agent calls the tools.
+
+| What it does | Tools |
+| --- | --- |
+| Check the connection settings | `list_connections` |
+| Read the schema | `get_all_tables`, `get_table_schema`, `get_relationships`, `get_indexes`, `get_stored_procedures` |
+| Read data | `get_sample_data`, `run_select_query` |
+| Run SQL (including writes) | `execute_sql` |
+
+- **Each project needs a config file.** Create `.db-fetcher.json` in the project root by copying and editing the [example file](packages/db-first/.db-fetcher.example.json). It holds the database password, so always add it to `.gitignore`.
+- **Read-only is the default.** `execute_sql` works only in environments marked `"readonly": false`. A read-only environment accepts only database accounts without write permissions.
+- **You can use several databases on one server.** List their names as an array in `database`.
+
+Connection settings, per-environment permissions, and the config file search order are in the [db-first README](packages/db-first/README.md) (Korean).
+
+---
+
 ## 🚀 Install (once)
 
-Type Claude Code commands in the **chat**, and Codex or Antigravity (`agy`) commands in the **terminal**.
+Type Claude Code commands in the **chat**, and Codex or Antigravity (`agy`) commands in the **terminal**. Registering the marketplace once covers both plugins.
 
 | What you want to do | Claude Code | Codex CLI | Antigravity CLI (`agy`) |
 | --- | --- | --- | --- |
 | 1. Register the marketplace | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` | Not needed (direct install) |
-| 2. Install the plugin | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (or local `dist/minipowers` path) |
+| 2-1. Install minipowers | `/plugin install minipowers@pyan-minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (or local `dist/minipowers` path) |
+| 2-2. Install db-first | `/plugin install db-first@pyan-minipowers` | `codex plugin add db-first@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/db-first` (or local `dist/db-first` path) |
 | 3. Verify the install | `/plugin` | `codex plugin list` (list skills in a session with `/skills`) | `agy plugin list` |
 | Update | `/plugin marketplace update pyan-minipowers`, then `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers`, then `codex plugin add minipowers@pyan-minipowers` | Re-run `agy plugin install` |
-| Uninstall the plugin | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
+| Uninstall the plugin | `/plugin uninstall minipowers@pyan-minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
 | Remove the marketplace | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` | N/A |
 
-- When Claude Code asks for the install location (scope), choose **user**. If you install at project scope, the commands are visible only in that project.
-- Installing registers the skills automatically. You don't need to write config files by hand or prepare anything per project.
+- The update and uninstall commands are written for minipowers. For db-first, change the plugin name `minipowers` to `db-first` and keep the marketplace name `pyan-minipowers`.
+- When Claude Code asks for the install location (scope), choose **user**. If you install at project scope, the plugin works only in that project.
+- Installing registers the skills and the MCP server automatically. minipowers needs no further setup; db-first needs a `.db-fetcher.json` in each project.
 - **Do not install superpowers alongside minipowers.** superpowers injects an instruction to use its own skills at every session, which conflicts with the minipowers flow.
 - Changes are listed in the [CHANGELOG](CHANGELOG.md). After updating, use a new session, or reload the plugins in Claude Code with `/reload-plugins`.
 
-### Also in this marketplace: db-first
-
-An MCP server (`db-fetcher`) that reads MS SQL schemas and data and runs SQL. It is independent of minipowers, so install it only if you need it: use the commands above with `db-first` as the plugin name instead of `minipowers`. Each project needs a `.db-fetcher.json`. See the [db-first README](packages/db-first/README.md) (Korean).
-
 ### Requirements
+
+**minipowers**
 
 - The three scripts of spec-implement (`workspace`, `slice-brief`, `review-package`) are bash. On Windows, Git Bash is required.
 - All four skills resolve shared conventions (`../_shared/conventions.md`) and templates or scripts (`./<file>`) from the directory of the loaded SKILL.md. Replace `<SKILL_DIR>` in commands with the actual absolute path accessible to the shell and quote it. Neither Claude Code nor Codex requires host variable substitution.
 - spec-implement's parallel execution is used only when a tool that launches subagents (Claude Code's `Agent`, Antigravity's `invoke_subagent`, Codex's subagent tool, etc.) is available. Otherwise a single agent implements in order.
+
+**db-first**
+
+- Node.js 22 or later is required. SQL Server 2017 or later is recommended.
 
 ---
 
