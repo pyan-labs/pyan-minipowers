@@ -22,6 +22,21 @@ const PLUGINS = [
     // glob 패턴 대신 디렉토리 + 파일명으로 수집
     skillDirs: ['skills'],
   },
+  {
+    // MCP 서버만 배포한다. skill은 없다.
+    name: 'db-first',
+    files: [
+      '.claude-plugin/plugin.json',
+      '.codex-plugin/plugin.json',
+      '.antigravity-plugin/plugin.json',
+      '.mcp.json',
+      '.mcp.codex.json',
+      'mcp_config.json',
+      '.db-fetcher.example.json',
+      'mcp-db-fetcher/dist/index.js',
+      'README.md',
+    ],
+  },
 ];
 
 async function copyFile(src, dest) {
@@ -75,8 +90,10 @@ async function assemble() {
       }
 
       // skills 복사
-      await copySkills(pluginSrc, pluginDist, plugin.skillDirs);
-      console.log(`  ✅ skills/`);
+      if (plugin.skillDirs) {
+        await copySkills(pluginSrc, pluginDist, plugin.skillDirs);
+        console.log(`  ✅ skills/`);
+      }
     }
     let previousMoved = false;
     try {

@@ -155,6 +155,10 @@ Claude Code 명령은 **대화창**에, Codex와 Antigravity(`agy`) 명령은 **
 - minipowers를 쓸 때는 **superpowers를 설치하지 않습니다.** superpowers가 세션마다 자기 skill을 쓰라는 지시를 주입해 minipowers 흐름과 충돌합니다.
 - 변경 내역은 [CHANGELOG](CHANGELOG.md)에 있습니다. 업데이트 후에는 새 세션에서 쓰거나, Claude Code에서 `/reload-plugins`로 다시 불러옵니다.
 
+### 함께 배포하는 플러그인: db-first
+
+MS SQL의 스키마와 데이터를 조회하고 SQL을 실행하는 MCP 서버(`db-fetcher`)입니다. minipowers와 독립적이라 필요할 때만 설치합니다. 위 표의 명령에서 `minipowers` 플러그인 이름을 `db-first`로 바꾸면 됩니다. 프로젝트마다 `.db-fetcher.json`이 필요합니다. [db-first README](packages/db-first/README.md)를 봅니다.
+
 ### 요구사항
 
 - spec-implement의 스크립트 세 개(`workspace`, `slice-brief`, `review-package`)는 bash입니다. Windows에서는 Git Bash가 필요합니다.

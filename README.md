@@ -155,6 +155,10 @@ Type Claude Code commands in the **chat**, and Codex or Antigravity (`agy`) comm
 - **Do not install superpowers alongside minipowers.** superpowers injects an instruction to use its own skills at every session, which conflicts with the minipowers flow.
 - Changes are listed in the [CHANGELOG](CHANGELOG.md). After updating, use a new session, or reload the plugins in Claude Code with `/reload-plugins`.
 
+### Also in this marketplace: db-first
+
+An MCP server (`db-fetcher`) that reads MS SQL schemas and data and runs SQL. It is independent of minipowers, so install it only if you need it: use the commands above with `db-first` as the plugin name instead of `minipowers`. Each project needs a `.db-fetcher.json`. See the [db-first README](packages/db-first/README.md) (Korean).
+
 ### Requirements
 
 - The three scripts of spec-implement (`workspace`, `slice-brief`, `review-package`) are bash. On Windows, Git Bash is required.

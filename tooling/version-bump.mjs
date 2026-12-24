@@ -25,6 +25,11 @@ const PLUGINS = {
     codexPlugin: "packages/minipowers/.codex-plugin/plugin.json",
     antigravityPlugin: "packages/minipowers/.antigravity-plugin/plugin.json",
   },
+  "db-first": {
+    plugin: "packages/db-first/.claude-plugin/plugin.json",
+    codexPlugin: "packages/db-first/.codex-plugin/plugin.json",
+    antigravityPlugin: "packages/db-first/.antigravity-plugin/plugin.json",
+  },
 };
 
 const marketplacePath = resolve(root, ".claude-plugin/marketplace.json");

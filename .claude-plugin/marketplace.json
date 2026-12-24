@@ -12,6 +12,13 @@
       "version": "5.16.1",
       "path": "minipowers",
       "source": "./dist/minipowers"
+    },
+    {
+      "name": "db-first",
+      "description": "프로젝트별 .db-fetcher.json으로 MS SQL의 스키마와 데이터를 조회하고 SQL을 실행하는 MCP 서버(db-fetcher)",
+      "version": "1.1.0",
+      "path": "db-first",
+      "source": "./dist/db-first"
     }
   ]
 }

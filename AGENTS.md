@@ -2,6 +2,8 @@
 
 **pyan-minipowers**는 Claude/Codex 플러그인 마켓플레이스 저장소다. 주된 작업은 `packages/<plugin>/skills/`의 skill을 새로 만들거나 고치는 것이다. 명령은 루트 `package.json` scripts를 본다.
 
+`packages/db-first`는 skill 없이 MS SQL용 MCP 서버(`mcp-db-fetcher`)만 배포하는 별도 플러그인이다. 아래 "핵심 명제"와 "skill 작성 방향"은 minipowers에만 적용한다. 빌드하려면 먼저 `pnpm install`이 필요하고, 고친 뒤에는 `pnpm run dist`와 `pnpm test`를 차례로 돌린다(플러그인 테스트가 `dist/`를 실행한다).
+
 ## 플러그인의 핵심 명제
 
 `packages/minipowers`는 코드 변경 한 건을 네 skill이 차례로 맡는다. 각 skill은 산출물을 `docs/minipowers/<stem>/`에 남긴다.

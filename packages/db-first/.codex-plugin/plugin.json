@@ -1,0 +1,14 @@
+{
+  "name": "db-first",
+  "version": "1.1.0",
+  "description": "프로젝트별 .db-fetcher.json으로 MS SQL의 스키마와 데이터를 조회하고 SQL을 실행하는 MCP 서버(db-fetcher)",
+  "author": {
+    "name": "pyan-labs"
+  },
+  "mcpServers": "./.mcp.codex.json",
+  "interface": {
+    "displayName": "DB First",
+    "shortDescription": "프로젝트별 MS SQL 스키마·데이터 조회와 SQL 실행",
+    "category": "Productivity"
+  }
+}

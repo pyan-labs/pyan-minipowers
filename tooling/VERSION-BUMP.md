@@ -1,10 +1,10 @@
 # Version Bump
 
-Claude/Codex 플러그인 버전을 함께 갱신하는 스크립트. `minipowers`를 지원한다.
+Claude/Codex/Antigravity 플러그인 버전을 함께 갱신하는 스크립트. `minipowers`와 `db-first`를 지원한다.
 
 ## 사용법
 
-플러그인 이름을 생략하면 **모든 플러그인**(현재는 `minipowers`뿐)에 일괄 적용된다.
+플러그인 이름을 생략하면 **모든 플러그인**(`minipowers`, `db-first`)에 일괄 적용된다.
 
 ```bash
 # 모든 플러그인 (플러그인 이름 생략)
