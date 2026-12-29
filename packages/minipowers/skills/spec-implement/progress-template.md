@@ -32,8 +32,8 @@ spec-implement가 쓰는 progress.md의 머리말과 줄 형식이다. 읽는 �
 | `슬라이스 N: complete (commits <a>..<b>)` | 슬라이스가 끝났을 때. `<a>`는 슬라이스 시작 직전의 커밋(BASE), `<b>`는 슬라이스의 마지막 코드 커밋이다. `git log <a>..<b>`가 그 슬라이스의 커밋이고 progress.md 커밋은 여기 들어가지 않는다 | spec-implement · spec-digest |
 | `슬라이스 N: blocked — <FAIL 항목> — <확인한 결과>` | orchestrator에서 수정 한 번 뒤에도 brief에 명확히 적힌 항목이 구현되지 않았을 때(orchestrator.md 6). 슬라이스의 코드는 BASE로 되돌린 상태다. 다시 부르면 이어서 하기가 이 슬라이스를 처음부터 다시 한다 | spec-implement |
 | `Ruling: <결정> — <근거> — <틀렸다면 잘못되는 것>` | spec을 기준으로 스스로 판정했을 때 | spec-review · spec-digest |
-| `finding <ID>: <sha>` | 수정 모드에서 findings.md의 `<ID>` 항목(예: `I1`, `C2`)을 고친 커밋 | spec-digest |
-| `finding <ID>: 반박 — <근거 file:line>` | 수정 모드에서 findings.md의 `<ID>` 항목이 지금 코드 기준으로 틀렸다고 판단해 고치지 않았을 때 | spec-review · spec-digest |
+| `finding <ID>: <sha>` | 수정 모드에서 findings.md의 `<ID>` 항목(예: `I1`, `C2`)을 고친 커밋 | spec-implement · spec-review · spec-digest |
+| `finding <ID>: 반박 — <근거 file:line>` | 수정 모드에서 findings.md의 `<ID>` 항목이 지금 코드 기준으로 틀렸다고 판단했거나 사용자 판정이 `반박`이어서 고치지 않았을 때. 같은 ID의 줄이 여럿이면 마지막 줄이 유효하다 | spec-implement · spec-review · spec-digest |
 | `묶음 W: 슬라이스 a, b 동시 시작 (base <sha>)` | orchestrator가 슬라이스 둘 이상인 묶음을 시작할 때 | spec-implement |
 | `묶음 W: 병합 완료 (head <sha>)` | 그 묶음의 슬라이스가 전부 병합됐을 때 | spec-implement |
 | `spec 결함: <틀린 전제 또는 항목> — <확인한 결과>` | 정지 조건 4로 멈출 때. 이 줄 다음에 중단 todo를 쓴다 | spec-implement |

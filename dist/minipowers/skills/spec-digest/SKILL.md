@@ -116,7 +116,7 @@ spec 수용 기준마다 소절을 하나 두고, 사용자 행동 → 진입점
 - Ruling: progress.md에서 `Ruling:`을 포함하는 줄을 전부 원문 그대로 옮긴다.
 - 발견: progress.md에서 `발견:`으로 시작하는 줄을 전부 원문 그대로 옮긴다.
 - 승인: progress.md에서 `승인:`으로 시작하는 줄을 전부 원문 그대로 옮긴다.
-- 리뷰 판정: findings.md `## Verdict` 절의 `Verdict:` 줄과 `Rounds:` 줄을 원문 그대로 옮긴다. 제목에 `— WITHDRAWN (<근거 file:line>)`이 붙은 finding 제목이 있으면 원문 그대로 옮긴다.
+- 리뷰 판정: findings.md `## Verdict` 절의 `Verdict:` 줄과 `Rounds:` 줄을 원문 그대로 옮긴다. 제목에 `— WITHDRAWN (<근거 file:line>)`이 붙은 finding 제목이 있으면 원문 그대로 옮긴다. `## 사용자 판정` 표에서 판정이 `무시` 또는 `todo`인 행은 finding의 한 줄 제목을 붙여 모두 옮긴다. 고치지 않은 채 병합되는 지적이 기록에 남게 하려는 것이다.
 - 수동 확인 항목: spec `## 수용 기준` 절의 `- 수동 확인 항목:` 줄과 progress.md의 `수동 확인:`으로 시작하는 줄을 옮긴다.
 
 해당하는 줄이 없는 항목은 "없음"이라고 쓴다.
@@ -129,7 +129,7 @@ spec 수용 기준마다 소절을 하나 두고, 사용자 행동 → 진입점
   grep -l "<stem>" docs/minipowers/*/spec.md
   ```
   자기 자신의 spec.md는 뺀다.
-- 후속 todo: 메인 체크아웃 루트(conventions.md "폴더 구조"의 명령으로 얻는다)의 `docs/minipowers/todo/<stem>-followup*.md`를 찾아 경로를 나열한다. spec-implement가 spec 결함으로 멈추며 쓴 것이다(conventions.md "중단 todo"). 없으면 "없음".
+- 후속 todo: 메인 체크아웃 루트(conventions.md "폴더 구조"의 명령으로 얻는다)의 `docs/minipowers/todo/<stem>-followup*.md`를 찾아 경로를 나열한다. spec-implement가 spec 결함으로 멈추며 쓴 것이다(conventions.md "중단 todo"). `<폴더>/findings-todo.md`가 있으면 함께 적는다. 둘 다 없으면 "없음".
 - 커밋 범위: 2절에서 정한 값.
 - 브랜치: spec 머리말의 브랜치.
 
@@ -165,7 +165,7 @@ git rev-parse --abbrev-ref HEAD
 | 조건 | 마지막 줄 |
 |---|---|
 | 상태가 ready to merge | 다음 단계: 프로젝트 지시 파일의 git 규칙대로 브랜치 `<브랜치>`의 Pull Request를 만든다 |
-| findings.md `## Verdict` 절에 `Rounds: 2/2` 줄이 있다 | 다음 단계: findings.md `## Verdict` 절의 남은 항목을 판정한다 |
+| findings.md `## Verdict` 절에 `Rounds: 2/2` 줄이 있다 | 다음 단계: `/spec-implement <폴더> --triage`로 남은 항목을 판정한다 |
 | findings.md `## Verdict` 절에 `Verdict: needs fixes` 줄이 있다 | 다음 단계: `/spec-implement <폴더>`로 남은 finding을 고친 뒤 `/spec-review <폴더>` |
 | 상태가 구현 완료 (findings.md 없음) | 다음 단계: `/spec-review <폴더>` |
 | 상태가 구현 중 | 다음 단계: `/spec-implement <폴더>`로 남은 슬라이스를 구현한다 |

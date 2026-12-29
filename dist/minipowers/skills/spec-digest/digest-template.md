@@ -67,7 +67,7 @@ progress.md의 `승인:` 줄을 전부 원문 그대로 옮긴다. 없으면 "�
 
 ### 리뷰 판정
 
-findings.md `## Verdict` 절의 `Verdict:` 줄과 `Rounds:` 줄을 원문 그대로 옮긴다. findings.md가 없으면 "없음(리뷰 전)".
+findings.md `## Verdict` 절의 `Verdict:` 줄과 `Rounds:` 줄, `— WITHDRAWN`이 붙은 finding 제목을 원문 그대로 옮긴다. `## 사용자 판정` 표에서 판정이 `무시` 또는 `todo`인 행은 `<ID> <한 줄 제목> — <판정>: <이유>`로 한 줄씩 적는다. findings.md가 없으면 "없음(리뷰 전)".
 
 ### 수동 확인 항목
 
@@ -77,6 +77,6 @@ findings.md `## Verdict` 절의 `Verdict:` 줄과 `Rounds:` 줄을 원문 그대
 
 - 선행 spec: <spec 본문이 참조하는 다른 `docs/minipowers/<stem>/` 폴더>
 - 뒤 spec: <이 stem을 참조하는 다른 `docs/minipowers/*/spec.md`>
-- 후속 todo: <`docs/minipowers/todo/<stem>-followup*.md`의 경로 또는 없음>
+- 후속 todo: <`docs/minipowers/todo/<stem>-followup*.md`와 `findings-todo.md`의 경로 또는 없음>
 - 커밋 범위: `<기준 커밋>..<끝 커밋>`
 - 브랜치: <브랜치>

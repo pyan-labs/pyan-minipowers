@@ -1,7 +1,7 @@
 ---
 name: spec-implement
-description: 승인된 spec 작업 폴더(docs/minipowers/<stem>/)를 feature 브랜치에서 슬라이스 단위로 구현하거나 findings.md의 지적을 고친다.
-argument-hint: "<작업 폴더 docs/minipowers/<stem>/>"
+description: 승인된 spec 작업 폴더(docs/minipowers/<stem>/)를 feature 브랜치에서 슬라이스 단위로 구현하거나 findings.md의 지적을 고친다. --triage를 주면 고치기 전에 지적마다 수정·반박·무시·todo를 추천하고 사용자의 판정을 받는다.
+argument-hint: "<작업 폴더 docs/minipowers/<stem>/> [--triage]"
 disable-model-invocation: true
 ---
 
@@ -19,12 +19,14 @@ spec을 계약서로 삼아 브랜치 안에서 코드를 쓰고 슬라이스마
 
 ## 모드 결정
 
-위에서부터 처음 성립하는 것 하나다. findings.md의 현재 판정은 `## Verdict` 절 하나에만 있으므로 그 절만 읽는다.
+위에서부터 처음 성립하는 것 하나다. findings.md에서 리뷰의 현재 판정은 `## Verdict` 절에만, 사용자의 판정은 `## 사용자 판정` 절에만 있다. **열린 항목**은 제목에 `— ADDRESSED`, `— WITHDRAWN`, `— WAIVED`, `— DEFERRED`가 붙지 않은 `#### C<n>`, `#### I<n>`, `#### M<n>` 항목이다.
 
-- `<폴더>/findings.md`가 있고 `## Verdict` 절에 `Rounds: 2/2` 줄이 있으면 남은 항목은 사용자가 판정할 차례다. 수정 모드로 들어가지 않고 `Verdict:` 줄의 목록을 보고하고 끝낸다. 마지막 줄은 "다음 단계: 고칠 항목을 정한 뒤 findings.md `## Verdict` 절의 `Rounds:` 줄을 지우고 `/spec-implement <폴더>`를 다시 호출한다"이다.
+- 인자에 `--triage`가 있으면 **판정 모드**다. findings.md가 없으면 판정할 것이 없다고 보고하고 끝낸다. 마지막 줄은 `다음 단계: /spec-review <폴더>`다.
+- `<폴더>/findings.md`가 있고 `## Verdict` 절에 `Rounds: 2/2` 줄이 있으면 남은 항목은 사용자가 판정할 차례다. 수정 모드로 들어가지 않고 `Verdict:` 줄의 목록을 보고하고 끝낸다. 마지막 줄은 `다음 단계: /spec-implement <폴더> --triage`다.
 - spec `## 구현 슬라이스` 절의 `### 슬라이스 N:`(코드 펜스 안의 제목은 치지 않는다, slice-brief와 같은 규칙) 가운데 progress.md에 `슬라이스 N: complete` 줄이 없는 슬라이스가 있으면 **구현 모드**다. progress.md가 없으면 모든 슬라이스가 여기 해당한다.
-- `<폴더>/findings.md`가 있고, `## Verdict` 절의 `Verdict:` 줄이 `Verdict: needs fixes`로 시작하면 **수정 모드**다. 고칠 항목은 그 줄의 `— ` 뒤 목록(예: `I1, I3`)이다.
-- `<폴더>/progress.md`에 `완료: head` 줄이 있으면 구현이 끝난 것이다. 할 일이 없다고 보고하고 끝낸다. 마지막 줄은 findings.md가 없으면 `다음 단계: /spec-review <폴더>`, 있으면 `다음 단계: /spec-digest <폴더>`다.
+- `<폴더>/findings.md`가 있고, `## Verdict` 절의 `Verdict:` 줄이 `Verdict: needs fixes`로 시작하면 **수정 모드**다.
+- `<폴더>/findings.md`의 `## 사용자 판정` 표에 판정이 `수정` 또는 `반박`인 열린 항목이 있고, 그중 progress.md에 `finding <ID>:` 줄이 없는 것이 있으면 **수정 모드**다. `ready to merge` 뒤에 Minor를 고치기로 한 경우다.
+- `<폴더>/progress.md`에 `완료: head` 줄이 있으면 구현이 끝난 것이다. 할 일이 없다고 보고하고 끝낸다. 마지막 줄은 findings.md가 없거나 `## 사용자 판정` 표에 판정이 `수정` 또는 `반박`인 열린 항목이 있으면 `다음 단계: /spec-review <폴더>`, 그 밖에는 `다음 단계: /spec-digest <폴더>`다.
 - 그 밖에는 **구현 모드**다.
 
 ## 구현 모드
@@ -108,18 +110,40 @@ RED 증거는 슬라이스마다 progress.md에 `슬라이스 N: RED` 줄로 남
 
 브랜치는 그대로 두고 메인 체크아웃도 옮기지 않는다. 끝난 슬라이스의 커밋은 그 브랜치에만 있고, 이어받을지는 사용자가 todo를 보고 정한다.
 
+## 판정 모드
+
+리뷰의 지적을 모두 고쳐야 하는 것은 아니다. 열린 항목마다 처리를 추천하고, 사용자가 정한 판정을 findings.md에 남긴 뒤 수정 모드로 이어 간다. 열린 항목이 없으면 그렇게 보고하고 끝낸다.
+
+1. 열린 항목을 Minor까지 모두, finding이 가리키는 `file:line`을 열어 spec과 지금 코드에 대조하고 판정 하나를 추천한다.
+
+   | 판정 | 뜻 |
+   |---|---|
+   | `수정` | 지적이 맞고 이번 사이클에서 고친다 |
+   | `반박` | 지적이 사실과 다르다. 틀렸음을 보이는 `file:line`이 있어야 한다 |
+   | `무시` | 지적은 맞지만 고치지 않는다 |
+   | `todo` | 지적은 맞지만 이번 spec의 범위 밖이라 다음으로 미룬다 |
+
+   리뷰어의 심각도나 구현 때의 의도가 아니라 코드와 spec을 근거로 추천한다. 지적이 맞는데 고칠 가치가 낮으면 `반박`이 아니라 `무시`다.
+2. 추천을 표(ID, 지적 한 줄, 추천, 이유)로 보여 주고 사용자에게 판정을 묻는다. 이미 `## 사용자 판정`에 행이 있는 항목은 그 판정도 보여 준다. 답을 받기 전에는 어떤 파일도 바꾸지 않는다.
+3. 답을 findings.md의 `## 사용자 판정` 절에 적는다. 형식과 위치는 `../spec-review/findings-template.md`가 정한다. 사용자가 추천을 바꿨는데 이유를 말하지 않았으면 이유 칸에 "사용자 결정"이라고 쓴다. `## Verdict` 절에 `Rounds:` 줄이 있으면 그 줄을 지우고, 그 절의 다음 단계 줄을 ``다음 단계: `/spec-implement <폴더>` (수정 모드)``로 바꾼다. finding의 본문과 제목, `Verdict:` 줄은 고치지 않는다.
+4. 판정이 `todo`인 항목이 있으면 conventions.md "미룬 finding의 todo"대로 `<폴더>/findings-todo.md`를 쓴다.
+5. findings.md와 findings-todo.md를 한 커밋으로 넣는다. 판정이 파일에 남으므로 세션이 끊겨도 `--triage` 없이 다시 부르면 수정 모드가 이어 간다.
+6. 판정이 `수정` 또는 `반박`인 항목이 있으면 바로 수정 모드로 간다. 없으면 판정 목록과 findings-todo.md 경로(썼으면)를 보고하고 끝낸다. 마지막 줄은 `Verdict: ready to merge`이면 `다음 단계: /spec-digest <폴더>`, 아니면 `다음 단계: /spec-review <폴더>`다.
+
 ## 수정 모드
 
 1. 작업 위치는 "시작"에서 정한 곳이다. 구현 모드의 "기준 커밋 확인" 1을 한다.
-2. `Verdict: needs fixes — ` 뒤 목록의 항목만 목록 순서대로 하나씩 처리한다. 항목의 내용은 findings.md의 `#### <ID>` 제목(예: `#### I1`) 아래에 있다. 목록에 없는 항목은 그대로 둔다.
+2. 처리할 항목을 정해 하나씩 처리한다. 항목의 내용은 findings.md의 `#### <ID>` 제목(예: `#### I1`) 아래에 있다. 아래에 들지 않는 항목은 그대로 둔다. 처리할 항목이 없으면 그렇게 보고하고 끝낸다. 마지막 줄은 `다음 단계: /spec-review <폴더>`다.
+   - `## 사용자 판정` 표에 행이 있는 열린 항목은 그 판정을 따른다. `수정`은 3대로 처리하고, `반박`은 표의 근거로 3의 반박 줄을 적는다. progress.md에서 그 ID의 마지막 `finding <ID>:` 줄이 이미 반박이면 다시 적지 않는다. `무시`와 `todo`는 처리하지 않는다.
+   - 표에 행이 없는 항목은 `Verdict: needs fixes — ` 뒤 목록에 있으면 3대로 처리한다.
 3. 항목마다 고치기 전에 finding이 가리키는 `file:line`을 열어, 지적이 지금 코드 기준으로 맞는지 확인한다.
    - 틀렸다고 판단하면 고치지 않는다. progress.md에 `finding <ID>: 반박 — <근거 file:line>`을 적고 progress.md만 스테이징해 커밋한다.
    - 맞으면 고친다. 테스트를 두는 곳이면 finding을 재현하는 테스트로 RED를 먼저 본다.
 4. finding 하나를 고칠 때마다 고친 파일을 커밋하고, progress.md에 `finding <ID>: <sha>`를 적은 뒤 progress.md만 스테이징해 따로 커밋한다. `<ID>`는 findings.md의 finding ID 그대로다(예: `finding I1: a1b2c3d`).
-5. 끝나면 전체 테스트를 돌린다. progress.md에 `완료: head <sha>`를 새로 적고 progress.md만 스테이징해 커밋한다. `<sha>`는 마지막 finding 커밋이다. spec-digest가 마지막 `완료: head` 줄을 끝 커밋으로 읽으므로 수정 커밋이 커밋 범위에 들어간다.
-6. 보고한다. 고친 finding과 커밋 목록, 반박한 finding과 그 근거를 따로 적는다. 보고의 마지막 줄은 `다음 단계: /spec-review <폴더>`다.
+5. 이번에 고친 finding이 없으면(전부 반박) 6으로 간다. 있으면 전체 테스트를 돌린다. progress.md에 `완료: head <sha>`를 새로 적고 progress.md만 스테이징해 커밋한다. `<sha>`는 마지막 finding 커밋이다. spec-digest가 마지막 `완료: head` 줄을 끝 커밋으로 읽으므로 수정 커밋이 커밋 범위에 들어간다.
+6. 보고한다. 고친 finding과 커밋 목록, 반박한 finding과 그 근거, 사용자가 `무시`나 `todo`로 정한 finding을 따로 적는다. 보고의 마지막 줄은 `다음 단계: /spec-review <폴더>`다.
 
-findings.md는 읽기만 한다. ADDRESSED와 WITHDRAWN 판정은 spec-review가 한다.
+수정 모드는 findings.md를 읽기만 한다. ADDRESSED, WITHDRAWN, WAIVED, DEFERRED 표시는 spec-review가 붙인다.
 
 ## 마무리 (구현 모드)
 

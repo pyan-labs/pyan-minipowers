@@ -48,13 +48,13 @@ flowchart TB
 실선은 실행 순서이고, 점선은 각 단계가 남기는 산출물과 그것을 읽는 다음 단계입니다.
 
 - **산출물이 쌓인다.** 뒤 단계는 앞 단계들의 산출물을 모두 넘겨받습니다. 예를 들어 리뷰는 `spec.md`, `progress.md`, 구현 커밋의 diff를 함께 읽고, 기록은 여기에 `findings.md`와 소스코드를 더해 읽습니다.
-- **분기는 두 곳이다.** 구현 중 spec의 결함으로 더 나아갈 수 없으면 승인된 spec을 고치지 않고 멈춰서 후속 todo(`docs/minipowers/todo/<stem>-followup.md`)를 남깁니다. 그 todo로 `/spec-design`부터 새 사이클을 돕니다. 리뷰가 `needs fixes`이면 구현의 수정 모드로 돌아가 고치고 다시 리뷰합니다. 수정 라운드는 최대 2회이고, 그 뒤에 남은 항목은 사용자가 판정합니다.
+- **분기는 두 곳이다.** 구현 중 spec의 결함으로 더 나아갈 수 없으면 승인된 spec을 고치지 않고 멈춰서 후속 todo(`docs/minipowers/todo/<stem>-followup.md`)를 남깁니다. 그 todo로 `/spec-design`부터 새 사이클을 돕니다. 리뷰가 `needs fixes`이면 구현의 수정 모드로 돌아가 고치고 다시 리뷰합니다. 수정 라운드는 최대 2회이고, 그 뒤에 남은 항목은 사용자가 `/spec-implement <작업 폴더> --triage`로 판정합니다.
 - **끝맺음은 사람이 한다.** 병합, push, PR은 어느 단계도 하지 않습니다. `ready to merge` 판정 뒤의 일은 프로젝트의 git 규칙대로 사용자가 합니다.
 
 | 단계 | 호출 | 입력 | 산출물 |
 | --- | --- | --- | --- |
 | 1. 설계 | `/spec-design <todo 파일 또는 문장>` | todo, 코드베이스, 사용자와의 질의응답 | `spec.md`(사용자와 질의응답으로 정하고 승인받은 설계도)와 그것을 커밋 하나로 담아 메인 체크아웃에 checkout된 feature 브랜치 |
-| 2. 구현 | `/spec-implement <작업 폴더>` | spec, 프로젝트 지시 파일, 소스코드 | 슬라이스별 커밋, `progress.md`. spec 결함으로 멈추면 후속 todo도 |
+| 2. 구현 | `/spec-implement <작업 폴더> [--triage]` | spec, 프로젝트 지시 파일, 소스코드 | 슬라이스별 커밋, `progress.md`. spec 결함으로 멈추면 후속 todo도 |
 | 3. 리뷰 | `/spec-review <작업 폴더>` | spec, `기준 커밋..HEAD` diff | `findings.md`(구현 대화를 모르는 새 세션에서 spec 기준으로 diff를 검토한 지적) |
 | 4. 기록 | `/spec-digest <작업 폴더>` | spec, progress.md, findings.md, 소스코드 | `digest.md`(소스코드로 확인한 결과 중심 기록), `docs/minipowers/index.md`(작업 목록 색인) |
 
@@ -82,6 +82,7 @@ docs/minipowers/
     ├── spec.md
     ├── progress.md
     ├── findings.md
+    ├── findings-todo.md           (미룬 지적이 있을 때만)
     └── digest.md
 ```
 
@@ -92,6 +93,7 @@ docs/minipowers/
 - **TDD 증거:** progress.md에 슬라이스마다 `RED` 줄(구현 전 실패한 테스트) 또는 `RED 없음` 줄이 남습니다. spec-review는 이 줄이 없는 슬라이스를 지적합니다.
 - **기준 테스트:** 첫 슬라이스 전에 전체 테스트를 한 번 돌려 progress.md 머리말에 적습니다. 기준 커밋에서 이미 실패하던 테스트는 spec-review가 이번 변경의 지적으로 올리지 않습니다.
 - **반박:** spec-implement는 틀렸다고 판단한 리뷰 지적을 고치지 않고 근거와 함께 반박할 수 있습니다. 재리뷰가 코드로 확인해 WITHDRAWN 또는 NOT ADDRESSED로 판정합니다.
+- **사용자 판정:** 리뷰 지적을 모두 고칠 필요는 없습니다. `/spec-implement <작업 폴더> --triage`는 지적마다 `수정`, `반박`, `무시`, `todo` 중 하나를 추천하고, 사용자가 정한 판정을 findings.md에 적은 뒤 `수정` 항목만 고칩니다. 재리뷰는 `무시`와 `todo`를 다시 문제 삼지 않습니다. 미룬 항목은 작업 폴더의 `findings-todo.md` 하나에 모입니다.
 - **슬라이스 모델:** spec의 슬라이스에 `- 모델: <sonnet | opus | fable>`을 적으면 병렬 구현 때 그 모델로 subagent를 띄웁니다.
 
 ## 작업 폴더 흐름

@@ -13,7 +13,7 @@ spec을 기준으로 리뷰하고 `findings.md`를 쓴다. 리뷰 대상은 spec
 
 - 근거는 디스크의 파일(spec.md, progress.md, findings.md, 프로젝트 지시 파일, 코드), git 이력과 diff, 이번에 돌린 테스트 출력뿐이다.
 - 이 세션에 남아 있는 대화 내용은 요구사항이나 완료 증거로 쓰지 않는다.
-- 재리뷰에서는 이전 리뷰의 기억 대신 findings.md의 항목과 회차, progress.md의 수정과 반박 기록을 읽고, 그 주장을 현재 코드와 대조한다.
+- 재리뷰에서는 이전 리뷰의 기억 대신 findings.md의 항목과 회차와 `## 사용자 판정` 절, progress.md의 수정과 반박 기록을 읽고, 그 주장을 현재 코드와 대조한다.
 - 리뷰를 subagent에 위임하지 않는다.
 
 설계에 관한 질문은 하지 않는다. 파일 누락과 정지 조건은 공용 규약과 아래 절차를 따른다.
@@ -125,7 +125,7 @@ spec 머리말의 전체 테스트 명령을 한 번 돌린다. 출력의 마지
 
 `## Verdict` 절의 마지막 줄에 다음 단계 하나를 쓴다.
 
-- needs fixes: 다음 단계: `/spec-implement <폴더>` (수정 모드)
+- needs fixes: 다음 단계: `/spec-implement <폴더>` (수정 모드. 고칠 항목을 고르려면 `--triage`를 붙인다)
 - ready to merge: 다음 단계: `/spec-digest <폴더>`, 그 뒤 프로젝트 규칙대로 PR
 
 `findings.md` 한 파일만 커밋한다. 커밋 메시지는 프로젝트 지시 파일의 형식을 따른다. `Verdict:`의 sha는 이 커밋 이전의 HEAD, 곧 리뷰한 코드의 HEAD이고, 그 뒤에는 findings.md 커밋만 있다.
@@ -134,7 +134,7 @@ spec 머리말의 전체 테스트 명령을 한 번 돌린다. 출력의 마지
 
 ### 1. 회차와 범위
 
-- `## Verdict` 절에 `Rounds: 2/2` 줄이 있으면 남은 항목은 사용자가 판정할 차례다. 리뷰 대신 그 절의 판정과 남은 항목을 보고하고 끝낸다. 사용자가 고칠 항목을 정해 spec-implement로 고친 뒤에는 그 줄을 지우고 다시 부른다. 그러면 라운드 수는 3 이상이 되고 아래 절차를 그대로 따른다.
+- `## Verdict` 절에 `Rounds: 2/2` 줄이 있으면 남은 항목은 사용자가 판정할 차례다. 리뷰 대신 그 절의 판정과 남은 항목을 보고하고 끝낸다. 마지막 줄은 `다음 단계: /spec-implement <폴더> --triage`다. 사용자가 거기서 판정하면 spec-implement가 그 줄을 지운다. 그 뒤 다시 부르면 라운드 수는 3 이상이 되고 아래 절차를 그대로 따른다.
 - 이전 리뷰의 HEAD는 마지막 재리뷰 절의 `- 범위:` 줄 오른쪽 sha, 재리뷰 절이 없으면 첫 줄 제목의 `(<기준 커밋>..<HEAD>)` 오른쪽 sha다.
 
 ```bash
@@ -150,34 +150,45 @@ git diff <이전 HEAD>..HEAD
 
 ### 2. 판정할 항목
 
-`## Findings`와 이전 재리뷰 절에서 제목에 `— ADDRESSED` 또는 `— WITHDRAWN`이 붙지 않은 `#### C<n>`, `#### I<n>`, `#### M<n>` 항목이 대상이다. Minor도 판정하되, Verdict 계산에는 Critical과 Important만 쓴다.
+`## Findings`와 이전 재리뷰 절에서 제목에 `— ADDRESSED`, `— WITHDRAWN`, `— WAIVED`, `— DEFERRED`가 붙지 않은 `#### C<n>`, `#### I<n>`, `#### M<n>` 항목이 대상이다. Minor도 판정하되, Verdict 계산에는 Critical과 Important만 쓴다.
 
-항목마다 progress.md의 `finding <ID>: <sha>` 줄(예: `finding I1: a1b2c3d`)에서 수정 커밋을 찾는다. 줄이 없으면 수정 커밋 칸에 "없음"이라고 쓰고 판정은 코드로 한다.
+`## 사용자 판정` 표에서 판정이 `무시` 또는 `todo`인 항목은 3단계의 사용자 판정을 먼저 따른다.
 
-progress.md에 `finding <ID>: 반박 — <근거 file:line>` 줄이 있는 항목은 3단계의 반박 판정을 먼저 따른다.
+나머지 항목마다 progress.md의 `finding <ID>: <sha>` 줄(예: `finding I1: a1b2c3d`)에서 수정 커밋을 찾는다. 줄이 없으면 수정 커밋 칸에 "없음"이라고 쓰고 판정은 코드로 한다.
 
-### 3. ADDRESSED / WITHDRAWN 판정
+progress.md에서 그 ID의 마지막 `finding <ID>:` 줄이 `finding <ID>: 반박 — <근거 file:line>`인 항목은 3단계의 반박 판정을 먼저 따른다.
+
+### 3. 항목 판정
+
+**사용자 판정.** `무시`와 `todo`는 고치지 않기로 한 사용자의 결정이다. 심각도와 관계없이 그대로 따르고 다시 다투지 않는다.
+
+- `무시`이면 WAIVED다. 원래 제목 뒤에 `— WAIVED (사용자 판정)`을 붙인다.
+- `todo`이면 DEFERRED다. 원래 제목 뒤에 `— DEFERRED (findings-todo.md)`를 붙인다.
+
+`수정`과 `반박`은 결과를 보장하지 않는다. 사용자가 고른 판정이어도 아래대로 코드로 확인한다.
+
+**코드 판정.**
 
 - 지적한 결함이 지금 코드에서 사라졌으면 ADDRESSED다.
 - 수정을 시도했지만 결함이 남았으면 NOT ADDRESSED다.
-- progress.md에 `finding <ID>: 반박 —` 줄이 있으면 그 줄의 `<근거 file:line>`을 코드로 확인한다.
+- progress.md에서 그 ID의 마지막 줄이 `finding <ID>: 반박 —`이면 그 줄의 `<근거 file:line>`을 코드로 확인한다.
   - 근거가 맞으면(지적이 틀렸으면) WITHDRAWN이다.
-  - 근거가 틀리면(지적이 맞으면) NOT ADDRESSED다.
+  - 근거가 틀리면(지적이 맞으면) NOT ADDRESSED다. `## 사용자 판정` 표에 그 항목의 `반박` 행이 있으면 지운다. 받아들여지지 않은 반박이 다음 수정 모드에서 되풀이되지 않게 하려는 것이다.
 - 근거가 되는 `file:line`을 적는다.
 
 ADDRESSED인 항목은 그 finding의 원래 제목 뒤에 `— ADDRESSED (<수정 커밋 sha>)`를 붙인다. 예: `#### I1 [Missing] 빈 입력 처리 없음 — ADDRESSED (a1b2c3d)`. WITHDRAWN인 항목은 원래 제목 뒤에 `— WITHDRAWN (<근거 file:line>)`을 붙인다. 예: `#### I2 [Misunderstood] 잘못된 검증 — WITHDRAWN (path/to/file.ts:30)`. 제목 외의 기존 내용은 그대로 둔다.
 
-제목에 `— ADDRESSED` 또는 `— WITHDRAWN`이 붙은 항목은 이후 회차에서 판정 대상이 아니다. Verdict 계산에서 WITHDRAWN은 남은 항목이 아니다.
+제목에 네 표시 중 하나가 붙은 항목은 이후 회차에서 판정 대상이 아니고, Verdict 계산에서 남은 항목이 아니다.
 
 ### 4. 새로 깨뜨린 것
 
-수정 diff(`<이전 HEAD>..HEAD`)가 건드린 코드만 본다. 그 diff가 새로 깨뜨린 것을 재리뷰 절의 `### 새로 깨뜨린 것` 아래에 새 finding으로 덧붙인다. 번호는 파일 전체에서 이어진다.
+수정 diff(`<이전 HEAD>..HEAD`)가 건드린 코드만 본다. 그 diff가 새로 깨뜨린 것을 재리뷰 절의 `### 새로 깨뜨린 것` 아래에 새 finding으로 덧붙인다. 번호는 파일 전체에서 이어진다. WAIVED나 DEFERRED인 항목과 같은 결함은 새 finding으로 다시 올리지 않는다.
 
 spec 머리말의 전체 테스트 명령을 한 번 돌리고 출력의 마지막 부분을 새 `## Verdict` 절에 붙인다. findings.md 머리말의 `- 기존 실패:` 목록에 있는 테스트가 이번에도 실패해도 finding으로 올리지 않는다.
 
 ### 5. 재리뷰 절과 Verdict 쓰기
 
-`findings.md` 끝에 템플릿의 `## 재리뷰 R` 형식으로 절을 덧붙인다. 이 절에는 항목별 ADDRESSED / WITHDRAWN / NOT ADDRESSED와 새로 깨뜨린 것만 적고 `Verdict:` 줄은 `## Verdict` 절에만 둔다. 기존 절은 그대로 둔다.
+`findings.md` 끝에 템플릿의 `## 재리뷰 R` 형식으로 절을 덧붙인다. 이 절에는 항목별 ADDRESSED / WITHDRAWN / WAIVED / DEFERRED / NOT ADDRESSED와 새로 깨뜨린 것만 적고 `Verdict:` 줄은 `## Verdict` 절에만 둔다. 기존 절은 그대로 둔다.
 
 `## Verdict` 절이 유일한 현재 판정이다. 재리뷰 때 그 절의 내용을 새 판정으로 교체한다. 다른 스킬이 `## Verdict` 절 하나만 읽으면 되게 하려는 것이다.
 
@@ -187,8 +198,8 @@ spec 머리말의 전체 테스트 명령을 한 번 돌리고 출력의 마지�
 
 `## Verdict` 절의 마지막 줄에 다음 단계 하나를 쓴다.
 
-- needs fixes이고 `Rounds:` 줄이 없으면: 다음 단계: `/spec-implement <폴더>` (수정 모드)
-- needs fixes이고 `Rounds:` 줄이 있으면: 다음 단계: 남은 항목을 사용자가 판정한다
+- needs fixes이고 `Rounds:` 줄이 없으면: 다음 단계: `/spec-implement <폴더>` (수정 모드. 고칠 항목을 고르려면 `--triage`를 붙인다)
+- needs fixes이고 `Rounds:` 줄이 있으면: 다음 단계: `/spec-implement <폴더> --triage` (남은 항목을 사용자가 판정한다)
 - ready to merge: 다음 단계: `/spec-digest <폴더>`, 그 뒤 프로젝트 규칙대로 PR
 
 전체 리뷰 모드 8단계처럼 `findings.md` 한 파일만 커밋한다.
@@ -199,6 +210,7 @@ spec 머리말의 전체 테스트 명령을 한 번 돌리고 출력의 마지�
 - 리뷰 범위(`<시작 sha>..<HEAD sha>`)
 - `Verdict:` 줄
 - Critical · Important 번호와 한 줄 제목
+- WAIVED · DEFERRED 번호와 한 줄 제목(재리뷰 모드에서 있을 때)
 - 전체 테스트 결과 한 줄
 
 마지막 줄은 `## Verdict` 절의 다음 단계 줄과 같다.

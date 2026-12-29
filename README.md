@@ -48,13 +48,13 @@ flowchart TB
 Solid arrows are the execution order; dashed arrows are the artifact each stage leaves and the stage that reads it.
 
 - **Artifacts accumulate.** Each later stage receives all the earlier artifacts. For example, the review reads `spec.md`, `progress.md`, and the diff of the implementation commits together, and the record adds `findings.md` and the source code to those.
-- **There are two branch points.** If a spec defect stops the implementation, it does not edit the approved spec; it stops and leaves a follow-up todo (`docs/minipowers/todo/<stem>-followup.md`), and a new cycle runs from `/spec-design` with that todo. If the review says `needs fixes`, work returns to the implementation's fix mode and is reviewed again. There are at most two fix rounds, after which the user decides on what remains.
+- **There are two branch points.** If a spec defect stops the implementation, it does not edit the approved spec; it stops and leaves a follow-up todo (`docs/minipowers/todo/<stem>-followup.md`), and a new cycle runs from `/spec-design` with that todo. If the review says `needs fixes`, work returns to the implementation's fix mode and is reviewed again. There are at most two fix rounds, after which the user decides on what remains with `/spec-implement <work folder> --triage`.
 - **A human closes it out.** No stage merges, pushes, or opens a PR. What comes after a `ready to merge` verdict is up to the user, following the project's git rules.
 
 | Stage | Invocation | Input | Output |
 | --- | --- | --- | --- |
 | 1. Design | `/spec-design <todo file or sentence>` | the todo, the codebase, Q&A with the user | `spec.md` (the blueprint, settled through Q&A with the user and approved) and a feature branch whose one commit is that spec, checked out in the main checkout |
-| 2. Implement | `/spec-implement <work folder>` | the spec, project instruction files, source code | one commit per slice, `progress.md`; when a spec defect stops it, also a follow-up todo |
+| 2. Implement | `/spec-implement <work folder> [--triage]` | the spec, project instruction files, source code | one commit per slice, `progress.md`; when a spec defect stops it, also a follow-up todo |
 | 3. Review | `/spec-review <work folder>` | the spec, the `base-commit..HEAD` diff | `findings.md` (findings from checking the diff against the spec, in a fresh session that knows nothing of the implementation conversation) |
 | 4. Record | `/spec-digest <work folder>` | the spec, progress.md, findings.md, source code | `digest.md` (a results-focused record verified against the source code), `docs/minipowers/index.md` (an index of the work) |
 
@@ -82,6 +82,7 @@ docs/minipowers/
     ├── spec.md
     ├── progress.md
     ├── findings.md
+    ├── findings-todo.md           (only when findings were deferred)
     └── digest.md
 ```
 
@@ -92,6 +93,7 @@ One piece of work is one folder. The argument to all four skills is this folder 
 - **TDD evidence:** for every slice, progress.md gets either a `RED` line (the test that failed before implementation) or a `RED 없음` line ("no RED"). spec-review flags any slice that has neither.
 - **Baseline tests:** before the first slice, the whole test suite runs once and the result goes in the progress.md header. A test that already failed at the base commit is not raised by spec-review as a finding against this change.
 - **Rebuttal:** spec-implement may rebut a review finding it judges wrong, with reasons, instead of fixing it. The re-review checks the code and rules WITHDRAWN or NOT ADDRESSED.
+- **User triage:** not every review finding has to be fixed. `/spec-implement <work folder> --triage` recommends one of `수정` (fix), `반박` (rebut), `무시` (ignore), or `todo` for each finding, records your decisions in findings.md, and then fixes only the `수정` items. The re-review does not reopen `무시` and `todo` items. Deferred items are collected in a single `findings-todo.md` in the work folder.
 - **Slice model:** if a slice in the spec carries `- 모델: <sonnet | opus | fable>` (모델 = "model"), parallel implementation launches that slice's subagent with that model.
 
 ## Working folder flow

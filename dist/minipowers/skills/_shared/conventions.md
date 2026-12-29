@@ -10,7 +10,7 @@ spec-implement · spec-review · spec-digest는 시작할 때 이 절로 읽을 
 
 ### 정상 시나리오
 
-인자는 작업 폴더 `docs/minipowers/<stem>/` 하나다. `spec.md` 경로를 받으면 그 폴더로 본다. 인자가 없으면 넣을 것을 한 줄로 안내하고 끝낸다.
+인자는 작업 폴더 `docs/minipowers/<stem>/` 하나다. `spec.md` 경로를 받으면 그 폴더로 본다. spec-implement는 `--triage` 옵션을 함께 받는다. 인자가 없으면 넣을 것을 한 줄로 안내하고 끝낸다.
 
 1. **spec.md를 읽는다.** 현재 체크아웃의 `docs/minipowers/<stem>/spec.md`다. 없으면 문제 시나리오 1로 간다. 머리말에서 `- 브랜치:`와 `- 기준 커밋:` 값을 얻는다. 백틱과 괄호 설명은 뗀다.
 2. **작업 위치를 정한다.** spec의 브랜치가 checkout된 폴더다. 현재 체크아웃의 브랜치가 spec의 브랜치이면 현재 체크아웃이다. 아니면 `git worktree list --porcelain`에서 `branch refs/heads/<브랜치>` 줄이 있는 항목의 `worktree` 경로다. 어디에도 없으면 문제 시나리오 2로 간다.
@@ -55,7 +55,8 @@ docs/minipowers/
     ├── todo.md                       이 사이클의 원 요구. spec-design이 승인 때 todo 파일을 옮겨 오거나 요구 문장으로 만든다
     ├── spec.md                       spec-design이 쓴다. "원 요구"가 todo.md를 링크한다. 승인 뒤에는 고치지 않는다. 바꿀 것이 생기면 새 todo로 새 사이클을 돈다
     ├── progress.md                   spec-implement가 쓴다
-    ├── findings.md                   spec-review가 쓴다. spec-implement 수정 모드가 읽는다
+    ├── findings.md                   spec-review가 쓴다. "사용자 판정" 절만 spec-implement 판정 모드가 쓴다. spec-implement 수정 모드가 읽는다
+    ├── findings-todo.md              다음으로 미룬 finding. 있을 때만. spec-implement 판정 모드가 쓴다("미룬 finding의 todo" 절)
     └── digest.md                     spec-digest가 쓴다
 
 .minipowers/<stem>/work/              subagent에게 넘기는 brief · report · diff 패키지. 일회용
@@ -76,7 +77,8 @@ git worktree list --porcelain | head -1
 | `<stem>/todo.md` | spec-design(승인 때 옮기거나 만든다) | 사람 |
 | `todo/<stem>-followup.md` | spec-implement(spec 결함으로 멈출 때) | spec-design |
 | `progress.md` | spec-implement | spec-review · spec-digest |
-| `findings.md` | spec-review | spec-implement(수정 모드) · spec-digest |
+| `findings-todo.md` | spec-implement(판정 모드) | spec-digest · 사람 |
+| `findings.md` | spec-review, spec-implement(판정 모드가 `## 사용자 판정` 절만) | spec-implement(판정 모드 · 수정 모드) · spec-review(재리뷰) · spec-digest |
 | `digest.md`, `index.md` | spec-digest | 사람 |
 
 각 파일의 절 제목과 줄 형식은 그 파일을 쓰는 스킬의 템플릿이 정한다. 읽는 스킬은 그 템플릿의 제목 문자열을 그대로 찾는다.
@@ -112,6 +114,8 @@ spec-implement · spec-review · spec-digest는 진행 중에 설계에 관한 �
 2. 보안에 민감한 조작을 해야 할 때. worktree에 없는 설정 파일이나 비밀 값이 필요할 때도 여기 해당한다("worktree 준비" 절)
 3. worktree 밖으로 나가는 부작용이 생길 때. 병합, 공유 브랜치로 push, 배포가 여기 해당한다
 4. spec이 틀려서 어느 방향으로 가도 추측일 때. 이 경우 spec 결함을 보고하고 끝낸다. spec-implement는 끝내기 전에 "중단 todo" 절대로 todo를 쓴다. 승인된 spec은 고치지 않는다. 고치는 일은 그 todo로 도는 새 사이클(spec-design)의 몫이다
+
+spec-implement 판정 모드(`--triage`)가 finding의 처리를 묻는 것은 사용자가 그 질문을 받으려고 부른 것이므로 정지 조건이 아니다.
 
 네 스킬 모두 병합 · push · Pull Request 생성을 하지 않는다. 마무리 보고의 마지막 줄에 사용자가 할 다음 단계 하나를 적는다.
 
@@ -155,6 +159,28 @@ complete가 아닌 슬라이스의 제목과 Files. 없으면 "없음".
 
 이 todo로 시작하는 사이클은 독립된 사이클이다. spec-design은 이 파일을 다른 todo와 같게 다루고, 앞 사이클의 브랜치를 기준 커밋으로 쓰지 않는다. 그 브랜치의 spec.md는 읽는다(spec-design/SKILL.md 3절). 이어받을지는 사용자가 "사용자가 할 일"을 보고 정한다.
 
+## 미룬 finding의 todo
+
+spec-implement 판정 모드에서 사용자가 `todo`로 정한 finding을 적는 파일이다. 위치는 `docs/minipowers/<stem>/findings-todo.md`이고, **사이클 하나에 파일 하나**다. 같은 폴더의 `todo.md`는 이 사이클의 원 요구이므로 건드리지 않는다.
+
+파일이 이미 있으면 항목을 덧붙이고, 다시 판정해 `todo`가 아니게 된 항목은 뺀다. 남은 항목이 없으면 파일을 지운다. findings.md와 함께 커밋한다. 항목을 골라 새 todo로 나누고 `/spec-design`을 부르는 일은 나중에 사용자가 한다.
+
+형식은 아래와 같다. finding을 보지 않아도 이해되게 쓴다.
+
+```markdown
+# <stem> 리뷰에서 미룬 항목
+
+- 나온 작업: docs/minipowers/<stem>/spec.md
+- 리뷰: docs/minipowers/<stem>/findings.md
+
+## <ID> <한 줄 제목>
+
+- 위치: <파일:줄>
+- 문제: <무엇이 왜 문제인지>
+- 제안: <어떻게 고칠지>
+- 미룬 이유: <사용자 판정의 이유>
+```
+
 ## gitignore 처리
 
 `.minipowers/` 또는 `.worktrees/`를 처음 만드는 스킬은 프로젝트 루트의 `.gitignore`를 확인한다.
@@ -178,7 +204,7 @@ complete가 아닌 슬라이스의 제목과 Files. 없으면 "없음".
 
 ## 문체 규칙
 
-네 스킬이 쓰는 문서(spec.md · progress.md · findings.md · digest.md · 중단 todo)에 적용한다.
+네 스킬이 쓰는 문서(spec.md · progress.md · findings.md · findings-todo.md · digest.md · 중단 todo)에 적용한다.
 
 - 독자는 그 작업을 지켜보지 않은 개발자다. 대화에서만 통하는 표현을 쓰지 않는다.
 - 문장이 길어져도 풀어 쓴다. 항목이 셋 이상이면 한 줄에 `·`로 잇지 않고 줄을 나눈다.

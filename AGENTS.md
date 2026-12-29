@@ -9,7 +9,7 @@
 | skill | 산출물 |
 |---|---|
 | `spec-design` | `spec.md`, `todo.md`, feature 브랜치. 초안은 메인 체크아웃에 커밋하지 않은 채 쓰고, 승인 때 메인 체크아웃을 그 브랜치로 옮긴 뒤 todo를 spec 폴더의 `todo.md`로 옮겨(문장 입력이면 만들어) 승인본과 함께 하나로 커밋한다 |
-| `spec-implement` | 슬라이스별 커밋, `progress.md`. spec 결함으로 멈추면 후속 todo |
+| `spec-implement` | 슬라이스별 커밋, `progress.md`. spec 결함으로 멈추면 후속 todo. `--triage`로 부르면 `findings.md`의 "사용자 판정" 절과 `findings-todo.md` |
 | `spec-review` | `findings.md` |
 | `spec-digest` | `digest.md`, `docs/minipowers/index.md` |
 
@@ -30,7 +30,8 @@ docs/minipowers/
     ├── todo.md                       이 사이클의 원 요구. spec-design이 승인 때 todo 파일을 옮겨 오거나 요구 문장으로 만든다
     ├── spec.md                       spec-design이 쓴다. "원 요구"가 todo.md를 링크한다. 승인 뒤에는 고치지 않는다. 바꿀 것이 생기면 새 todo로 새 사이클을 돈다
     ├── progress.md                   spec-implement가 쓴다
-    ├── findings.md                   spec-review가 쓴다. spec-implement 수정 모드가 읽는다
+    ├── findings.md                   spec-review가 쓴다. "사용자 판정" 절만 spec-implement 판정 모드가 쓴다. spec-implement 수정 모드가 읽는다
+    ├── findings-todo.md              다음으로 미룬 finding. 있을 때만. spec-implement 판정 모드가 쓴다
     └── digest.md                     spec-digest가 쓴다
 
 .minipowers/<stem>/work/              subagent에게 넘기는 brief · report · diff 패키지. 일회용

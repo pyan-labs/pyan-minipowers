@@ -61,7 +61,7 @@ Verdict: ready to merge (<리뷰한 HEAD sha>)
 또는
 Verdict: needs fixes — <C1, I2 처럼 남은 Critical·Important 번호 목록>
 
-라운드 수(재리뷰의 수)가 2 이상인데도 남은 항목이 있으면 `needs fixes` 줄 바로 아래에 다음 줄을 덧붙인다. 사용자가 고칠 항목을 정하면 이 줄을 지우고 spec-implement를 부른다.
+라운드 수(재리뷰의 수)가 2 이상인데도 남은 항목이 있으면 `needs fixes` 줄 바로 아래에 다음 줄을 덧붙인다. 사용자가 `/spec-implement <폴더> --triage`로 판정하면 spec-implement가 이 줄을 지운다.
 
 Rounds: 2/2 — 남은 항목은 사용자가 판정한다
 
@@ -69,15 +69,26 @@ Rounds: 2/2 — 남은 항목은 사용자가 판정한다
 
 전체 테스트 명령과 출력의 마지막 부분(통과·실패 수가 보이는 줄)을 코드 블록으로 붙인다.
 
-다음 단계: `/spec-implement <폴더>` (수정 모드)
+다음 단계: `/spec-implement <폴더>` (수정 모드. 고칠 항목을 고르려면 `--triage`를 붙인다)
 또는
-다음 단계: 남은 항목을 사용자가 판정한다 (`Rounds:` 줄이 있을 때)
+다음 단계: `/spec-implement <폴더> --triage` (남은 항목을 사용자가 판정한다. `Rounds:` 줄이 있을 때)
 또는
 다음 단계: `/spec-digest <폴더>`, 그 뒤 프로젝트 규칙대로 PR
 
 ---
 
-전체 리뷰에서는 위 `---` 선 위까지만 쓴다. 재리뷰 회차마다 파일 끝에 아래 절을 덧붙이고, `## Verdict` 절의 내용을 새 판정으로 교체한다. 다른 절은 그대로 둔다. 해결된 항목은 그 finding의 원래 제목 뒤에 `— ADDRESSED (<수정 커밋 sha>)`를 붙인다. 예: `#### I1 [Missing] <한 줄 제목> — ADDRESSED (a1b2c3d)`. progress.md에 `finding <ID>: 반박 —` 줄이 있고 그 근거가 맞으면 `— WITHDRAWN (<근거 file:line>)`을 붙인다. 예: `#### I2 [Misunderstood] <한 줄 제목> — WITHDRAWN (path/to/file.ts:30)`.
+전체 리뷰에서는 위 `---` 선 위까지만 쓴다. 재리뷰 회차마다 파일 끝에 아래 절을 덧붙이고, `## Verdict` 절의 내용을 새 판정으로 교체한다. 다른 절은 그대로 둔다. 해결된 항목은 그 finding의 원래 제목 뒤에 `— ADDRESSED (<수정 커밋 sha>)`를 붙인다. 예: `#### I1 [Missing] <한 줄 제목> — ADDRESSED (a1b2c3d)`. progress.md에 `finding <ID>: 반박 —` 줄이 있고 그 근거가 맞으면 `— WITHDRAWN (<근거 file:line>)`을 붙인다. 예: `#### I2 [Misunderstood] <한 줄 제목> — WITHDRAWN (path/to/file.ts:30)`. `## 사용자 판정` 표의 판정이 `무시`이면 `— WAIVED (사용자 판정)`, `todo`이면 `— DEFERRED (findings-todo.md)`를 붙인다.
+
+## 사용자 판정
+
+spec-implement의 판정 모드(`--triage`)가 쓴다. 전체 리뷰는 이 절을 만들지 않는다. 자리는 `## Verdict` 바로 위다. finding 하나가 한 행이고, 다시 판정하면 그 행을 바꾼다. 판정은 `수정`, `반박`, `무시`, `todo` 가운데 하나다.
+
+| finding | 판정 | 이유 |
+|---|---|---|
+| I1 | 수정 | 빈 입력에서 예외가 난다 |
+| I2 | 반박 | 호출부가 이미 검증한다 — path/to/file.ts:30 |
+| M1 | 무시 | 한 곳에서만 쓰는 이름이다 |
+| M2 | todo | 기존 모듈 전체를 바꿔야 해서 이번 범위 밖이다 |
 
 ## 재리뷰 R
 
@@ -88,14 +99,15 @@ Rounds: 2/2 — 남은 항목은 사용자가 판정한다
 
 ### 이전 finding 판정
 
-progress.md에 `finding <ID>: 반박 —` 줄이 있는 항목은 그 근거를 코드로 확인해 근거가 맞으면 WITHDRAWN, 틀리면 NOT ADDRESSED로 적는다.
+progress.md에서 마지막 `finding <ID>:` 줄이 반박인 항목은 그 근거를 코드로 확인해 근거가 맞으면 WITHDRAWN, 틀리면 NOT ADDRESSED로 적는다.
 
 | finding | 수정 커밋(progress.md) | 판정 | 근거 file:line |
 |---|---|---|---|
 | I1 | a1b2c3d | ADDRESSED | path/to/file.ts:42 |
 | I2 | 없음(반박) | WITHDRAWN | path/to/file.ts:30 |
 | I3 | 없음 | NOT ADDRESSED | path/to/file.ts:77 |
-| M1 | 없음 | NOT ADDRESSED | path/to/file.ts:12 |
+| M1 | 없음 | WAIVED | 사용자 판정 |
+| M2 | 없음 | DEFERRED | findings-todo.md |
 
 ### 새로 깨뜨린 것
 
