@@ -4,7 +4,14 @@ English | [한국어](README-ko.md)
 
 **Settle the blueprint first, then make the AI-written code follow it.**
 
-A marketplace for **minipowers**, a plugin for Claude Code and Codex. The blueprint is a spec file that a human has approved.
+A plugin marketplace for Claude Code, Codex, and Antigravity (`agy`). The two plugins are independent, so install only what you need.
+
+| Plugin | What it does | Contents |
+| --- | --- | --- |
+| **minipowers** | Takes a single code change through design → implement → review → record. The blueprint above is a spec file that a human has approved | 4 skills |
+| **[db-first](#db-first)** | Reads MS SQL schemas and data, and runs SQL | MCP server `db-fetcher` |
+
+See [Install](#-install-once) below. The sections from "Background" to "Working folder flow" describe minipowers.
 
 ## Background
 
@@ -21,7 +28,7 @@ superpowers served well. But as LLMs have improved a great deal recently, I came
 
 ## The core
 
-A single code change moves through four stages: **design → implement → review → record**. One skill owns each stage and leaves its result in a file. It ships skills only, with no MCP server.
+A single code change moves through four stages: **design → implement → review → record**. One skill owns each stage and leaves its result in a file. minipowers ships skills only, with no MCP server.
 
 ```mermaid
 flowchart TB
@@ -49,7 +56,7 @@ Solid arrows are the execution order; dashed arrows are the artifact each stage 
 
 - **Artifacts accumulate.** Each later stage receives all the earlier artifacts. For example, the review reads `spec.md`, `progress.md`, and the diff of the implementation commits together, and the record adds `findings.md` and the source code to those.
 - **There are two branch points.** If a spec defect stops the implementation, it does not edit the approved spec; it stops and leaves a follow-up todo (`docs/minipowers/todo/<stem>-followup.md`), and a new cycle runs from `/spec-design` with that todo. If the review says `needs fixes`, work returns to the implementation's fix mode and is reviewed again. There are at most two fix rounds, after which the user decides on what remains with `/spec-implement <work folder> --triage`.
-- **A human closes it out.** No stage merges, pushes, or opens a PR. What comes after a `ready to merge` verdict is up to the user, following the project's git rules.
+- **A human decides the close-out.** No stage pushes or opens a PR. Merging happens only locally, when `/spec-digest` asks after a `ready to merge` verdict and the user approves.
 
 | Stage | Invocation | Input | Output |
 | --- | --- | --- | --- |
@@ -94,7 +101,31 @@ One piece of work is one folder. The argument to all four skills is this folder 
 - **Baseline tests:** before the first slice, the whole test suite runs once and the result goes in the progress.md header. A test that already failed at the base commit is not raised by spec-review as a finding against this change.
 - **Rebuttal:** spec-implement may rebut a review finding it judges wrong, with reasons, instead of fixing it. The re-review checks the code and rules WITHDRAWN or NOT ADDRESSED.
 - **User triage:** not every review finding has to be fixed. `/spec-implement <work folder> --triage` recommends one of `수정` (fix), `반박` (rebut), `무시` (ignore), or `todo` for each finding, records your decisions in findings.md, and then fixes only the `수정` items. The re-review does not reopen `무시` and `todo` items. Deferred items are collected in a single `findings-todo.md` in the work folder.
-- **Slice model:** if a slice in the spec carries `- 모델: <sonnet | opus | fable>` (모델 = "model"), parallel implementation launches that slice's subagent with that model.
+- **Slice model:** a slice in the spec may carry `- 모델: <sonnet | opus | fable>` (모델 = "model"). It sets the subagent model for that slice during parallel implementation. See "Model selection" below.
+
+## Model selection
+
+The only place a skill picks a model is spec-implement's orchestrator mode. That mode is used when a tool that launches subagents is available and at least two slices don't depend on each other. Every other step runs on the model of the session that invoked the skill.
+
+| Step | Model used |
+| --- | --- |
+| spec-design | Session model. It only writes the `- 모델:` line into the spec's slices |
+| spec-implement (inline mode, fix mode) | Session model |
+| spec-implement (orchestrator mode) | Controller uses the session model; implementer and checker subagents follow the table below |
+| spec-review | Session model. Never delegated to a subagent |
+| spec-digest | Session model |
+
+The spec's `- 모델:` value maps to each runtime's model as follows.
+
+| `- 모델:` value in the spec | Claude Code (`Agent`) | Antigravity (`invoke_subagent`) | Codex and others | When to write it |
+| --- | --- | --- | --- | --- |
+| `sonnet` | `sonnet` | `hydrogen` | Not specified (default model) | Mechanical changes |
+| No line, or `opus` | `opus` | `neon` | Not specified | Default |
+| `fable` | `fable` | `carbon` | Not specified | Changes whose failure breaks other slices or existing behavior (concurrency, transactions, security, shared parsing strings) |
+
+- **Implementer subagent:** the value from the table above.
+- **Checker subagent:** the default model (`opus` / `neon`). If the implementer model is `sonnet` / `hydrogen`, it uses that instead. The checker never uses a larger model than the implementer.
+- **Fix:** the same model as the original implementer subagent.
 
 ## Working folder flow
 
@@ -103,9 +134,9 @@ Everything happens in the main checkout, one cycle at a time. While a cycle is r
 1. `/spec-design` first checks that the main checkout is clean and on the base branch (for example `dev`), then writes the spec draft at `docs/minipowers/<stem>/spec.md` without committing it. On approval it checks again that nothing outside the draft has changed, runs `git switch -c <branch>`, and commits spec.md. That approval commit is the only commit on the branch. From then on the main checkout stays on the feature branch.
 2. `/spec-implement`, `/spec-review`, and `/spec-digest` work in the folder where the spec's branch is checked out, which is normally the main checkout. If the branch is not checked out anywhere, they ask you to run `git switch <branch>` and call them again.
 3. Gitignored files (dependencies, local settings such as `.env` or `appsettings.json`) stay in place because the main checkout is used directly. Only the per-slice worktrees that parallel implementation creates (`.worktrees/<stem>-slice-N`) lack them; `/spec-implement` copies into those the files listed in a line of the project instruction file (CLAUDE.md and the like) such as `minipowers worktree 복사: .env, src/appsettings.Development.json` (복사 = "copy"), and runs the dependency install command. If a test fails because of a missing file, it stops instead of writing the failure off as pre-existing.
-4. Merging is done by the user, following the project's git rules.
+4. When the verdict is `ready to merge`, `/spec-digest` asks whether to clean up the branch. On approval a single bash script commits tracked `docs/minipowers/` changes (todo, spec) to the feature branch, switches to the base branch, merges with `--no-ff`, and deletes the feature branch and `.minipowers/<stem>/`. It does not push.
 
-After merging, clean up in the main checkout. The skills only tell you what to do; they delete nothing.
+If you decline, merge following the project's git rules and clean up in the main checkout yourself.
 
 ```bash
 git switch <base branch>
@@ -115,29 +146,56 @@ rm -rf .minipowers/<stem>/
 
 ---
 
+## db-first
+
+An MCP server (`db-fetcher`) that lets the AI work from your actual MS SQL database instead of guessing the schema. It has no skills. Once it is installed, ask for something like "show me the schema of the Orders table" and the agent calls the tools.
+
+| What it does | Tools |
+| --- | --- |
+| Check the connection settings | `list_connections` |
+| Read the schema | `get_all_tables`, `get_table_schema`, `get_relationships`, `get_indexes`, `get_stored_procedures` |
+| Read data | `get_sample_data`, `run_select_query` |
+| Run SQL (including writes) | `execute_sql` |
+
+- **Each project needs a config file.** Create `.db-fetcher.json` in the project root by copying and editing the [example file](packages/db-first/.db-fetcher.example.json). It holds the database password, so always add it to `.gitignore`.
+- **Read-only is the default.** `execute_sql` works only in environments marked `"readonly": false`. A read-only environment accepts only database accounts without write permissions.
+- **You can use several databases on one server.** List their names as an array in `database`.
+
+Connection settings, per-environment permissions, and the config file search order are in the [db-first README](packages/db-first/README.md) (Korean).
+
+---
+
 ## 🚀 Install (once)
 
-Type Claude Code commands in the **chat**, and Codex commands in the **terminal**.
+Type Claude Code commands in the **chat**, and Codex or Antigravity (`agy`) commands in the **terminal**. Registering the marketplace once covers both plugins.
 
-| What you want to do | Claude Code | Codex CLI |
-| --- | --- | --- |
-| 1. Register the marketplace | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` |
-| 2. Install the plugin | `/plugin install minipowers` | `codex plugin add minipowers@pyan-minipowers` |
-| 3. Verify the install | `/plugin` | `codex plugin list` (list skills in a session with `/skills`) |
-| Update | `/plugin marketplace update pyan-minipowers`, then `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers`, then `codex plugin add minipowers@pyan-minipowers` |
-| Uninstall the plugin | `/plugin uninstall minipowers` | `codex plugin remove minipowers@pyan-minipowers` |
-| Remove the marketplace | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` |
+| What you want to do | Claude Code | Codex CLI | Antigravity CLI (`agy`) |
+| --- | --- | --- | --- |
+| 1. Register the marketplace | `/plugin marketplace add pyan-labs/pyan-minipowers` | `codex plugin marketplace add pyan-labs/pyan-minipowers` | Not needed (direct install) |
+| 2-1. Install minipowers | `/plugin install minipowers@pyan-minipowers` | `codex plugin add minipowers@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/minipowers` (or local `dist/minipowers` path) |
+| 2-2. Install db-first | `/plugin install db-first@pyan-minipowers` | `codex plugin add db-first@pyan-minipowers` | `agy plugin install https://github.com/pyan-labs/pyan-minipowers/tree/main/dist/db-first` (or local `dist/db-first` path) |
+| 3. Verify the install | `/plugin` | `codex plugin list` (list skills in a session with `/skills`) | `agy plugin list` |
+| Update | `/plugin marketplace update pyan-minipowers`, then `/plugin update minipowers@pyan-minipowers` | `codex plugin marketplace upgrade pyan-minipowers`, then `codex plugin add minipowers@pyan-minipowers` | Re-run `agy plugin install` |
+| Uninstall the plugin | `/plugin uninstall minipowers@pyan-minipowers` | `codex plugin remove minipowers@pyan-minipowers` | `agy plugin uninstall minipowers` |
+| Remove the marketplace | `/plugin marketplace remove pyan-minipowers` | `codex plugin marketplace remove pyan-minipowers` | N/A |
 
-- When Claude Code asks for the install location (scope), choose **user**. If you install at project scope, the commands are visible only in that project.
-- Installing registers the skills automatically. You don't need to write config files by hand or prepare anything per project.
+- The update and uninstall commands are written for minipowers. For db-first, change the plugin name `minipowers` to `db-first` and keep the marketplace name `pyan-minipowers`.
+- When Claude Code asks for the install location (scope), choose **user**. If you install at project scope, the plugin works only in that project.
+- Installing registers the skills and the MCP server automatically. minipowers needs no further setup; db-first needs a `.db-fetcher.json` in each project.
 - **Do not install superpowers alongside minipowers.** superpowers injects an instruction to use its own skills at every session, which conflicts with the minipowers flow.
 - Changes are listed in the [CHANGELOG](CHANGELOG.md). After updating, use a new session, or reload the plugins in Claude Code with `/reload-plugins`.
 
 ### Requirements
 
+**minipowers**
+
 - The three scripts of spec-implement (`workspace`, `slice-brief`, `review-package`) are bash. On Windows, Git Bash is required.
 - All four skills resolve shared conventions (`../_shared/conventions.md`) and templates or scripts (`./<file>`) from the directory of the loaded SKILL.md. Replace `<SKILL_DIR>` in commands with the actual absolute path accessible to the shell and quote it. Neither Claude Code nor Codex requires host variable substitution.
-- spec-implement's parallel execution is used only when a tool that launches subagents (Claude Code's Agent) is available. Otherwise a single agent implements in order.
+- spec-implement's parallel execution is used only when a tool that launches subagents (Claude Code's `Agent`, Antigravity's `invoke_subagent`, Codex's subagent tool, etc.) is available. Otherwise a single agent implements in order.
+
+**db-first**
+
+- Node.js 22 or later is required. SQL Server 2017 or later is recommended.
 
 ---
 

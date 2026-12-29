@@ -13,3 +13,4 @@
 ## 범위
 
 - **minipowers**: skill이 사용자 확인 없이 파괴적 명령을 실행하게 만드는 문제
+- **db-first**: `readonly` 환경에서 쓰기가 실행되거나 `.db-fetcher.json`의 접속 정보가 노출되는 문제

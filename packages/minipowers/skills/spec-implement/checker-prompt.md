@@ -1,6 +1,6 @@
 # 검사 subagent 프롬프트
 
-orchestrator.md "5. 슬라이스 검사"에서 쓴다. `[ ]` 자리를 채워 Agent 도구(general-purpose)로 띄운다.
+orchestrator.md "5. 슬라이스 검사"에서 쓴다. `[ ]` 자리를 채워 런타임의 subagent 도구(Claude Code의 `Agent`, Antigravity의 `invoke_subagent(TypeName: "self")` 등)로 띄운다.
 
 검사는 슬라이스 하나가 brief대로 끝났는지 확인하는 것이다. 기준은 brief의 Files, Consumes/Produces, 완료 판정뿐이다. 코드 품질, 수용 기준, 리뷰 기준은 보지 않는다. 그것은 spec-review가 브랜치 전체를 대상으로 한다.
 
@@ -15,7 +15,7 @@ orchestrator.md "5. 슬라이스 검사"에서 쓴다. `[ ]` 자리를 채워 Ag
 | `[DIFF_FILE]` | `review-package`가 출력한 경로 |
 | `[BASE_SHA]`, `[HEAD_SHA]` | 슬라이스의 BASE와 지금 HEAD |
 | `[CHECK_FILE]` | `<워크스페이스>/slice-N-check.md` |
-| `[모델]` | orchestrator.md "모델 선택"에 따라 고른 모델 이름 |
+| `[모델]` | orchestrator.md "모델 선택"에 따라 고른 모델 이름. 모델을 지정하지 않는 런타임이면 `model:` 줄을 뺀다 |
 
 ## 템플릿
 

@@ -1,6 +1,6 @@
 # 구현 subagent 프롬프트
 
-orchestrator.md "2. 구현 subagent를 띄운다"에서 쓴다. `[ ]` 자리를 채워 Agent 도구(general-purpose)로 띄운다.
+orchestrator.md "2. 구현 subagent를 띄운다"에서 쓴다. `[ ]` 자리를 채워 런타임의 subagent 도구(Claude Code의 `Agent`, Antigravity의 `invoke_subagent(TypeName: "self")` 등)로 띄운다.
 
 ## 자리표시자
 
@@ -11,7 +11,7 @@ orchestrator.md "2. 구현 subagent를 띄운다"에서 쓴다. `[ ]` 자리를 
 | `[BASE_SHA]` | 띄우기 직전에 기록한 그 worktree의 `git rev-parse HEAD` 값 |
 | `[BRIEF_FILE]` | `slice-brief`가 출력한 경로 |
 | `[REPORT_FILE]` | `<워크스페이스>/slice-N-report.md` |
-| `[모델]` | orchestrator.md "모델 선택"에 따라 고른 모델 이름(`sonnet`, `opus`, `fable` 중 하나) |
+| `[모델]` | orchestrator.md "모델 선택"에 따라 고른 모델 이름(Claude Code는 `sonnet`·`opus`·`fable` 중 하나, Antigravity는 `hydrogen`·`neon`·`carbon` 중 하나). 모델을 지정하지 않는 런타임이면 `model:` 줄을 뺀다 |
 
 ## 템플릿
 
@@ -46,7 +46,7 @@ prompt: |
      - 돌려서 통과하는 것을 본다. 명령과 통과 출력을 report에 남긴다. (GREEN)
      - 정리하고 다시 돌린다.
      구현 뒤에 테스트를 썼으면 report에 그렇게 썼다고 적는다.
-  3. 테스트의 위치와 실행 명령은 프로젝트 지시 파일(CLAUDE.md, AGENTS.md 등)이 정한다.
+  3. 테스트의 위치와 실행 명령은 프로젝트 지시 파일(CLAUDE.md, AGENTS.md, GEMINI.md 등)이 정한다.
      지시 파일에 없으면 이웃 테스트 파일을 보고 따른다.
      테스트를 두지 않는 곳의 코드는 테스트 없이 구현하고, 그 경우 2의 순서는 자유다.
   4. 작업 중에는 관련 테스트만 돌린다. 커밋 전에 전체 테스트를 한 번 돌린다.

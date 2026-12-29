@@ -17,7 +17,7 @@
 
 ### 수용 기준별 구현 위치
 
-spec의 `## 수용 기준` 항목마다 한 줄. 구현 위치가 없으면 `file:line` 칸에 "없음"이라고 쓰고 Findings에 Missing으로 올린다.
+spec의 `## 수용 기준` 항목마다 한 줄. 위치는 `file:line`(심볼이 있으면 `file:line (심볼)`)으로 적는다. 구현 위치가 없으면 `file:line` 칸에 "없음"이라고 쓰고 Findings에 Missing으로 올린다.
 
 | 수용 기준 | file:line | 검증한 테스트 |
 |---|---|---|

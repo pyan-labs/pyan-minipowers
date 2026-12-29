@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 
 const source = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const names = ['minipowers'];
+const names = ['minipowers', 'db-first'];
+const dbFirstFiles = ['.mcp.json', '.mcp.codex.json', 'mcp_config.json', '.db-fetcher.example.json', 'mcp-db-fetcher/dist/index.js', 'README.md'];
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'plugin-release-'));
   t.after(() => {
@@ -22,12 +23,13 @@ function fixture(t) {
     write(`tooling/${script}`, readFileSync(join(source, 'tooling', script)));
   }
   for (const name of names) {
-    for (const host of ['.claude-plugin', '.codex-plugin']) {
+    for (const host of ['.claude-plugin', '.codex-plugin', '.antigravity-plugin']) {
       write(`packages/${name}/${host}/plugin.json`, JSON.stringify({ name, version: '1.0.0', skills: './skills/' }));
     }
-    write(`packages/${name}/skills/example/SKILL.md`, '---\nname: example\ndescription: test\n---\n');
-    write(`packages/${name}/skills/_shared/helper.md`, 'support');
   }
+  write('packages/minipowers/skills/example/SKILL.md', '---\nname: example\ndescription: test\n---\n');
+  write('packages/minipowers/skills/_shared/helper.md', 'support');
+  for (const file of dbFirstFiles) write(`packages/db-first/${file}`, file);
   write('.claude-plugin/marketplace.json', JSON.stringify({ plugins: names.map(name => ({ name, version: '1.0.0', source: `./dist/${name}` })) }));
   write('package.json', JSON.stringify({ private: true, scripts: { dist: 'node build-fixture.mjs' } }));
   write('build-fixture.mjs', `import { existsSync } from 'node:fs';
@@ -55,6 +57,14 @@ test('missing SKILL.md fails assembly instead of shipping an undiscoverable skil
   assert.notEqual(f.run('assemble-dist.mjs').status, 0);
 });
 
+test('missing MCP bundle fails assembly and preserves the previous distribution', t => {
+  const f = fixture(t);
+  f.write('dist/previous.txt', 'published');
+  rmSync(join(f.root, 'packages/db-first/mcp-db-fetcher/dist/index.js'));
+  assert.notEqual(f.run('assemble-dist.mjs').status, 0);
+  assert.equal(readFileSync(join(f.root, 'dist/previous.txt'), 'utf8'), 'published');
+});
+
 test('complete assembly includes support files and replaces obsolete distribution files', t => {
   const f = fixture(t);
   f.write('dist/obsolete.txt', 'old');
@@ -64,6 +74,9 @@ test('complete assembly includes support files and replaces obsolete distributio
   assert.equal(existsSync(join(f.root, 'dist/obsolete.txt')), false);
   assert.equal(readFileSync(join(f.root, 'dist/minipowers/skills/guide.md'), 'utf8'), 'root support');
   assert.equal(readFileSync(join(f.root, 'dist/minipowers/skills/_shared/helper.md'), 'utf8'), 'support');
+  for (const file of dbFirstFiles) {
+    assert.equal(readFileSync(join(f.root, 'dist/db-first', file), 'utf8'), file);
+  }
 });
 
 test('retrying an explicit version after a build failure repairs dist', t => {
@@ -75,7 +88,7 @@ test('retrying an explicit version after a build failure repairs dist', t => {
   rmSync(join(f.root, 'fail-build'));
   const retry = f.run('version-bump.mjs', 'minipowers', '1.1.0');
   assert.equal(retry.status, 0, retry.stderr);
-  for (const host of ['.claude-plugin', '.codex-plugin']) {
+  for (const host of ['.claude-plugin', '.codex-plugin', '.antigravity-plugin']) {
     assert.equal(f.json(`dist/minipowers/${host}/plugin.json`).version, '1.1.0');
   }
 });
@@ -99,10 +112,10 @@ test('all-plugin bump synchronizes both host manifests and catalog', t => {
   const result = f.run('version-bump.mjs', 'patch');
   assert.equal(result.status, 0, result.stderr);
   for (const name of names) {
-    for (const host of ['.claude-plugin', '.codex-plugin']) {
+    for (const host of ['.claude-plugin', '.codex-plugin', '.antigravity-plugin']) {
       assert.equal(f.json(`packages/${name}/${host}/plugin.json`).version, '1.0.1');
       assert.equal(f.json(`dist/${name}/${host}/plugin.json`).version, '1.0.1');
     }
   }
-  assert.deepEqual(f.json('.claude-plugin/marketplace.json').plugins.map(p => p.version), ['1.0.1']);
+  assert.deepEqual(f.json('.claude-plugin/marketplace.json').plugins.map(p => p.version), names.map(() => '1.0.1'));
 });

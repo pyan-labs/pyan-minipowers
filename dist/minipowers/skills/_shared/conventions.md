@@ -2,11 +2,11 @@
 
 minipowers의 네 스킬(spec-design · spec-implement · spec-review · spec-digest)이 공유하는 규칙이다. 각 스킬은 시작할 때 이 문서(각 SKILL.md 기준 `../_shared/conventions.md`)를 읽는다. 여기 적힌 것을 각 SKILL.md는 반복하지 않고 가리킨다.
 
-프로젝트 지시 파일(CLAUDE.md, AGENTS.md 등)이 이 규약과 다르게 정한 것이 있으면 지시 파일을 따른다.
+프로젝트 지시 파일(CLAUDE.md, AGENTS.md, GEMINI.md 등)이 이 규약과 다르게 정한 것이 있으면 지시 파일을 따른다.
 
 ## 작업 위치 결정
 
-spec-implement · spec-review · spec-digest는 시작할 때 이 절로 읽을 spec.md와 작업 위치를 정한다. spec-design은 이 절을 쓰지 않는다. 초안은 메인 체크아웃에 쓰고, 승인 때 메인 체크아웃을 spec의 브랜치로 옮긴다(spec-design/SKILL.md 8절). 그래서 작업 위치는 보통 메인 체크아웃이다. 이 세 스킬은 브랜치를 바꾸지 않는다. 바꿔야 하면 안내만 한다.
+spec-implement · spec-review · spec-digest는 시작할 때 이 절로 읽을 spec.md와 작업 위치를 정한다. spec-design은 이 절을 쓰지 않는다. 초안은 메인 체크아웃에 쓰고, 승인 때 메인 체크아웃을 spec의 브랜치로 옮긴다(spec-design/SKILL.md 8절). 그래서 작업 위치는 보통 메인 체크아웃이다. 이 세 스킬은 작업 위치를 찾으려고 브랜치를 바꾸지 않는다. 바꿔야 하면 안내만 한다.
 
 ### 정상 시나리오
 
@@ -117,7 +117,7 @@ spec-implement · spec-review · spec-digest는 진행 중에 설계에 관한 �
 
 spec-implement 판정 모드(`--triage`)가 finding의 처리를 묻는 것은 사용자가 그 질문을 받으려고 부른 것이므로 정지 조건이 아니다.
 
-네 스킬 모두 병합 · push · Pull Request 생성을 하지 않는다. 마무리 보고의 마지막 줄에 사용자가 할 다음 단계 하나를 적는다.
+네 스킬 모두 push · Pull Request 생성을 하지 않는다. 사이클을 기반 브랜치에 병합하는 것은 spec-digest가 사용자 승인을 받아 한다(spec-digest/SKILL.md 7절). 마무리 보고의 마지막 줄에 사용자가 할 다음 단계 하나를 적는다.
 
 ## 중단 todo
 
@@ -209,7 +209,7 @@ spec-implement 판정 모드에서 사용자가 `todo`로 정한 finding을 적�
 - 독자는 그 작업을 지켜보지 않은 개발자다. 대화에서만 통하는 표현을 쓰지 않는다.
 - 문장이 길어져도 풀어 쓴다. 항목이 셋 이상이면 한 줄에 `·`로 잇지 않고 줄을 나눈다.
 - 템플릿의 절과 하위 항목을 지우거나 비우지 않는다. 해당 사항이 없으면 "없음"이라고 쓴다.
-- 코드의 위치는 `파일:줄`로 가리킨다.
+- 코드의 위치는 `파일:줄`로 가리키고, 함수·메서드·타입 등 심볼이 있는 곳은 `파일:줄 (심볼)`(예: `src/auth.ts:42 (AuthService.login)`)처럼 심볼을 함께 적어 줄 번호가 밀려도 찾을 수 있게 한다.
 - 현행 동작의 정본은 소스코드다. spec · progress · findings · digest는 작성 시점의 기록이다. 문서와 소스가 다르면 소스가 맞다.
 - 한글로 쓴다. 코드 식별자와 명령은 원문 그대로 둔다.
 
